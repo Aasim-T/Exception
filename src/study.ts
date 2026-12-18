@@ -1,0 +1,158 @@
+export type Profile = {
+  name: string;
+  course: string;
+  college: string;
+  score: string;
+  slot: string;
+  syllabus: string;
+  days: number;
+  minutes: number;
+};
+export const blank: Profile = {
+  name: "",
+  course: "",
+  college: "",
+  score: "",
+  slot: "",
+  syllabus: "",
+  days: 7,
+  minutes: 30,
+};
+export type Session = {
+  signedIn: boolean;
+  scope: string;
+  ai: boolean;
+  profile: Profile | null;
+  error?: boolean;
+  login?: boolean;
+};
+export type Material = {
+  id: string;
+  title: string;
+  text: string;
+  kind: "Paper" | "Notes" | "Syllabus";
+  active: boolean;
+};
+export type Activity = {
+  days: string[];
+  results: Record<string, { day: string; correct: boolean }>;
+};
+export const empty: Activity = { days: [], results: {} };
+export function localDay(d = new Date()) {
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].join("-");
+}
+export function streak(a: Activity, date = new Date()) {
+  const days = new Set(a.days),
+    d = new Date(date);
+  if (!days.has(localDay(d))) d.setDate(d.getDate() - 1);
+  let count = 0;
+  while (days.has(localDay(d))) {
+    count++;
+    d.setDate(d.getDate() - 1);
+  }
+  return count;
+}
+export function practice(
+  a: Activity,
+  topic: string,
+  correct: boolean,
+  date = new Date(),
+) {
+  const day = localDay(date);
+  return {
+    days: [...new Set([...a.days, day])],
+    results: { ...a.results, [topic]: { day, correct } },
+  };
+}
+export function read<T>(key: string, fallback: T): T {
+  try {
+    return JSON.parse(localStorage.getItem(key) || "null") ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+export function write(key: string, data: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+    return true;
+  } catch {
+    return false;
+  }
+}
+export async function request(path: string, method: string, data?: unknown) {
+  const r = await fetch("/api/" + path, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+    signal: AbortSignal.timeout(16000),
+  });
+  if (!r.ok) throw Error("Could not save");
+  return r.json();
+}
+export async function session(): Promise<Session> {
+  const base = { signedIn: false, scope: "guest", ai: false, profile: null };
+  try {
+    const r = await fetch("/api/me", {
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (r.status === 401) return { ...base, login: true };
+    if (r.ok && r.headers.get("content-type")?.includes("application/json"))
+      return await r.json();
+    if (
+      import.meta.env.DEV ||
+      ["localhost", "127.0.0.1"].includes(location.hostname)
+    )
+      return { ...base, profile: read("guest.profile", null) };
+  } catch {}
+  return { ...base, error: true, scope: "offline" };
+}
+export function passages(list: Material[]) {
+  return list
+    .filter((m) => m.active)
+    .flatMap((m) =>
+      m.text.split("\f").flatMap((p, i) =>
+        Array.from(p.matchAll(/[^\n]{1,620}/g))
+          .map((match) => ({
+            id: m.id,
+            title: m.title,
+            page: i + 1,
+            offset: match.index!,
+            text: match[0],
+          }))
+          .filter((x) => x.text.trim()),
+      ),
+    );
+}
+export function matches(list: Material[], q: string) {
+  const skip = new Set(
+    "what when where which why how does is are do and the can from a with for about in to of my this me explain".split(
+      " ",
+    ),
+  );
+  const terms = [...new Set(q.toLowerCase().match(/[\p{L}\d]+/gu))].filter(
+    (t) => !skip.has(t),
+  );
+  return passages(list)
+    .map((p) => {
+      const words = new Set(p.text.toLowerCase().match(/[\p{L}\d]+/gu));
+      return { ...p, score: terms.filter((t) => words.has(t)).length };
+    })
+    .filter((p) => p.score)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 8);
+}
+
+// Preserve follow-up at the level of the missed concept. Lab results are distinct.
+export function planSignals(a: Activity, today: string) {
+  const weak = new Set<string>(),
+    done = new Set<string>();
+  for (const [key, result] of Object.entries(a.results)) {
+    const topic = key.split("/")[0];
+    if (topic !== "sql" && topic !== "search") continue;
+    if (!result.correct) weak.add(topic);
+    else if (result.day === today) done.add(topic);
+  }
+  for (const topic of weak) done.delete(topic);
+  return { weak: [...weak], done: [...done] };
+}
