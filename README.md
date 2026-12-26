@@ -1,4 +1,4 @@
-# Exception 3.0 · Corrected study build
+# Exception 3.0 · Gemini tutor build
 
 This release addresses the eight [logic audit findings](docs/Logic-fixes.md). Close or reload older tabs before using it. The local demo uses the existing storage keys, so using the same browser at the same address and port keeps your saved work.
 
@@ -30,7 +30,7 @@ A follow-up becomes due 48 hours after a fresh independent success. The SQL atte
 
 Profile, sources, practice, scheduling, confidence, follow-ups and saved evidence stay on the local browser in demo mode. On a configured hosted deployment only the profile, including its optional syllabus, follows the authenticated account. SQL note saving has its own switch. Clearing SQL notes leaves separate search traces and follow-ups intact. Delete each record using its controls or clear site data to remove all local work. Previously downloaded exports remain on disk. Use fictional inputs on shared devices.
 
-Sources supports selectable text in PDFs up to 60 pages, TXT, Markdown and pasted material. File limits are 10 MiB and 300,000 extracted characters. Scans require manual transcription. Quick Exam recognizes four patterns in selected papers and labels its fallback examples. It does not predict exams. Hints are authored and grading is deterministic. There is no general-purpose conversational tutor or cloud notebook sync.
+Sources supports selectable text in PDFs up to 60 pages, TXT, Markdown and pasted material. File limits are 10 MiB and 300,000 extracted characters. Scans require manual transcription. Quick Exam recognizes four patterns in selected papers and labels its fallback examples. It does not predict exams. Hints are authored and grading is deterministic. The conversational tutor works with selected sources. Cloud notebook sync is outside this release.
 
 ## Development and verification
 
@@ -48,9 +48,23 @@ npm run dev
 
 Vite prints the development URL. The build checks TypeScript and generates build-client plus dist/server/index.js. The ZIP includes the compiled client. Rebuild to generate the Worker, then restart the launcher after changing code.
 
+## Ask your sources
+
+Open Sources, add a permitted passage and expand Ask your sources. Try “What does COUNT ignore?” with “COUNT ignores NULL values.” Preview the exact text first. Without a key, Keep evidence local displays the original matches.
+
+For Gemini, run the following from PowerShell in this folder. The launcher prompts privately for the key if GEMINI_API_KEY is missing. It uses port 5191 to coexist with the local demo. This port has separate browser storage, so add your sources there.
+
+~~~powershell
+.\Start-Tutor.ps1
+~~~
+
+Open http://127.0.0.1:5191/. Review the question, optional previous question and up to five excerpts. Exclude private passages before sending. No profile, filenames or full chat history are included. Each follow-up can reuse the last question and its approved excerpts. Clear the conversation to start fresh. Only eight turns remain visible. Navigating away or changing the selected sources clears the conversation.
+
+The server and browser require a valid passage index and an exact quote for each teaching point. Expand a citation to inspect it. Quote matching cannot prove that the explanation follows logically. Challenge a citation to exclude the passage before retrying. The tutor never modifies grading or review status. Empty or rejected responses show the available evidence. Only simulated provider replies were tested. Check model availability, billing and privacy before live use.
+
 ## Optional ranking and hosting
 
-Local ranking is disabled by default. For a private test with fictional excerpts only, configure GEMINI_API_KEY in the server process environment and run `node demo.mjs --rank`. GEMINI_MODEL can override the default model. The launcher binds to 127.0.0.1, checks origin and caps ranking at ten requests per minute. Keep the key out of source files and browser configuration. Provider use may incur charges.
+Both Gemini features are disabled by default. Either --rank or --tutor enables both when a server key is present. For a private test with fictional excerpts only, configure GEMINI_API_KEY in the server process environment and run `node demo.mjs --rank`. GEMINI_MODEL can override the default model. The launcher binds to 127.0.0.1, checks origin and caps combined Gemini usage at ten requests per minute. Keep the key out of source files and browser configuration. Provider use may incur charges.
 
 In Sources, opt in for one search, inspect the candidate excerpts and remove any private material. The send button shares the question and up to eight selected excerpts with Google. A valid reply selects at most three existing passages. Invalid results or outages return local matches. Provider tests used simulated replies. Keep hosted ranking disabled until a live test and data review have passed.
 

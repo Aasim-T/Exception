@@ -21,7 +21,7 @@ it("previews passages before any request, excludes removed text, and falls back 
   };
   try {
     await act(async()=>root.render(<Sources list={list} testExample={vi.fn()} save={vi.fn()} ai exam={vi.fn()} edit={vi.fn()}/>));
-    const input=el.querySelector<HTMLInputElement>("input[maxlength='300']")!;
+    const input=el.querySelector<HTMLInputElement>(".sourceGrid input[maxlength='300']")!;
     await act(async()=>{
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(input,"COUNT");
       input.dispatchEvent(new Event("input",{bubbles:true}));

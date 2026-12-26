@@ -4,6 +4,7 @@ import { matches, request, type Material } from "./study";
 import { guidance, verifiedPassages, type Passage } from "./sourceGuide";
 import type { Citation } from "./model";
 import { parseSource } from "./engine";
+import Tutor from "./Tutor";
 async function extract(f: File) {
   if (f.size > 10 * 1024 * 1024) throw Error("Use a file smaller than 10 MB.");
   if (/\.(md|txt)$/i.test(f.name)) return f.text();
@@ -114,6 +115,7 @@ export default function Sources({
         Choose what to study. Only selected past papers feed Quick Exam.
         Uploaded documents stay in this browser.
       </p>
+      <Tutor key={JSON.stringify(list.filter(m=>m.active).map(m=>[m.id,m.id==="profile"?m.text:""]))} list={list} ai={ai}/>
       <div className="sourceGrid">
         <div className="pane">
           <h2>

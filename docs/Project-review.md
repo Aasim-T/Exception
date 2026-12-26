@@ -1,4 +1,4 @@
-# Exception 3.0 · Corrected study build
+# Exception 3.0 · Gemini tutor build
 
 See [the eight logic fixes](Logic-fixes.md) for the changes to review integrity, storage, scoring feedback and source search.
 
@@ -42,7 +42,7 @@ The SQL notebook attendance exercise still uses 48 hours from saving a rule. The
 
 ## Verification and remaining work
 
-- 144 automated tests in 20 files passed on Windows with Node 24. The tests cover the 48-hour boundary, stale and assisted attempts, simultaneous workspace edits, privacy controls, scheduling, source selection and mocked ranking. See the [README](../README.md) for commands.
+- 149 automated tests in 22 files passed on Windows with Node 24. The tests cover the 48-hour boundary, stale and assisted attempts, simultaneous workspace edits, privacy controls, scheduling, source selection and mocked ranking. See the [README](../README.md) for commands.
 - Browser checks exercised a confident miss, rule comparison, a hint across reload, scheduling, source transfer and saving search traces. A 320-pixel viewport check covered the plan and review dialog. The delayed success used a simulated clock in the automated UI test.
 - The production build type-checks the app, compiles the client and packs the Worker. The Worker check compares all nine client files byte for byte. Three independent Python reference checks include 15,625 synthetic logs for Missing Codes.
 - Live sign-in, real account isolation, an actual phone and screen reader, live Gemini responses, representative course papers and a student study still need verification. The local demo has no cloud sync. Additional subjects need reviewed exercises and answers. No site or submission was published.

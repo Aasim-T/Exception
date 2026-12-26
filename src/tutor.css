@@ -1,0 +1,10 @@
+.tutor {margin:16px 0; overflow-wrap:anywhere}
+.tutor summary {cursor:pointer;font-weight:700;color:#4338a0;padding:8px 0}
+.tutor summary svg {vertical-align:middle;margin-right:8px}
+.tutor article,.tutor section {padding:16px;margin:12px 0;background:#f5f5fe;border-radius:14px}
+.tutor blockquote {white-space:pre-wrap;margin:10px 0;padding:8px 14px;border-left:3px solid #8278cf;line-height:1.55}
+.tutor mark {background:#fff0a8}
+.tutor .fields {margin-top:12px}
+.tutor button {min-height:38px;white-space:normal}
+.tutor article h3 {margin:0 0 6px}
+.tutor [role=status]:not(:empty) {padding:12px 0}
