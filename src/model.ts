@@ -27,6 +27,7 @@ export type Test = {
 };
 export type Entry = {
   id: number;
+  consultedAt?: number;
   source: Source;
   claim: string;
   rule: string;
@@ -82,7 +83,7 @@ export function exportNote(e: Entry) {
       s.push(
         "## " + k,
         ...(t.consulted
-          ? ["Earlier evidence opened in this notebook session."]
+          ? ["Earlier evidence opened before this review."]
           : []),
         ...(t.rows ? ["Data " + listing(t.rows)] : []),
         "My counts " + t.answers.join(", "),

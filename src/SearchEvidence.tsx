@@ -1,6 +1,6 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext } from "react";
 import { trace } from "./searchLogic";
-import { read, write } from "./study";
+import { useDeviceState } from "./deviceState";
 import { useIdeas } from "./Revisit";
 export type SearchNote = {
   at:number; values:number[]; hit:number; miss:number; explanation:string;
@@ -12,20 +12,17 @@ export function validNote(n:SearchNote) {
   return trace(n.values,n.hit,"binary").at(-1)?.action==="hit" &&
     trace(n.values,n.miss,"binary").at(-1)?.action!=="hit";
 }
+function decodeSearchNotes(raw:string|null):SearchNote[] {
+  const list=JSON.parse(raw??"[]");
+  return Array.isArray(list)?list.filter(validNote):[];
+}
 export function useSearchEvidence(key:string) {
-  const [notes,set]=useState<SearchNote[]>(()=>{
-    const saved=read<SearchNote[]>(key,[]);
-    return Array.isArray(saved)?saved.filter(validNote):[];
-  });
-  const [warning,warn]=useState("");
-  function replace(next:SearchNote[]) {
-    set(next);
-    warn(write(key,next)?"":"Storage unavailable. These changes only apply in this tab.");
-  }
+  const [notes,edit,failed]=useDeviceState(key,decodeSearchNotes,[]);
+  const warning=failed?"Storage unavailable. These changes only apply in this tab.":"";
   function save(note:SearchNote) {
-    if(validNote(note)) replace([note,...notes]);
+    if(validNote(note)) edit(current=>[note,...current]);
   }
-  return {notes,warning,save,remove:(at:number)=>replace(notes.filter(x=>x.at!==at))};
+  return {notes,warning,save,remove:(at:number)=>edit(current=>current.filter(x=>x.at!==at))};
 }
 export const SearchEvidenceContext=createContext<ReturnType<typeof useSearchEvidence>|null>(null);
 export function SaveTrace({values,hit,miss,explanation}:Omit<SearchNote,"at">) {

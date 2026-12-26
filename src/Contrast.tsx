@@ -22,7 +22,7 @@ export function compareRules(skill:Skill, end:string) {
     x:Number(recorded.length===3),y:Number(distinct===3)};
   return {a:"Rows minus distinct",b:"Rows minus recorded",x:3-distinct,y:3-recorded.length};
 }
-export function Contrast({skill}:{skill:Skill}) {
+export function Contrast({skill,onDistinguish}:{skill:Skill;onDistinguish?:()=>void}) {
   const search=skill==="search/binary";
   const [end,set]=useState("14");
   const [checked,check]=useState(false);
@@ -37,7 +37,10 @@ export function Contrast({skill}:{skill:Skill}) {
       {(search?["14","9","16"]:["14","0","7","8","NULL"]).map(x=><option key={x}>{x}</option>)}
     </select> ]</label>
     <p>{a} {checked && <b>· {display(x)}</b>}<br/>{b} {checked && <b>· {display(y)}</b>}</p>
-    <button className="secondary" type="button" onClick={()=>check(true)}>Compare rules</button>
+    <button className="secondary" type="button" onClick={()=>{
+      check(true);
+      if(x!==y) onDistinguish?.();
+    }}>Compare rules</button>
     {checked && <p role="status">{x===y?"Both rules agree here. Try another entry.":
       "The results differ. This example can distinguish the rules."}</p>}
   </div>;

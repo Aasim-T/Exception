@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useReducer, useRef, useState } from "react";
 import { Bookmark, CheckCircle2, History, Lightbulb, Repeat2, X } from "lucide-react";
 import { activeItems, checkFor, concepts, dueAt, emptyBook, levels, parseBook,
-  reduceBook, skills, stateOf, type Confidence, type Item, type Skill, type Source } from "./followups";
+  reduceBook, skills, stateOf, type Action, type Confidence, type Item, type Skill, type Source } from "./followups";
+import {useDeviceState} from "./deviceState";
 import { Contrast } from "./Contrast";
 import "./revisit.css";
 
@@ -13,23 +14,26 @@ const statuses = {open:"Ready to practise", practising:"Practising", scheduled:"
 const reasons = {miss:"A prediction or explanation differed from the result.",
   help:"You used help on this idea.",bookmark:"You saved this idea for another example."};
 
-function load(key:string) {
-  try { return {book:parseBook(localStorage.getItem(key)),warning:""}; }
-  catch { return {book:emptyBook,warning:"Saved follow-ups could not be read. New attempts will stay in this tab."}; }
-}
 export function useLearning(base:string) {
   const key=base+"revisit.v1";
-  const [initial] = useState(()=>load(key));
-  const [book,dispatch]=useReducer(reduceBook,initial.book);
-  const [warning,warn]=useState(initial.warning);
+  const [book,edit,failed]=useDeviceState(key,parseBook,emptyBook);
+  const dispatch=(action:Action)=>edit(current=>reduceBook(current,action));
+  const warning=failed?"Saved follow-ups unavailable. Changes and deletions only apply in this tab.":"";
   const [now,tick]=useState(Date.now);
   const [selected,select]=useState<Skill|null>(null);
   const [privacyVersion,clearInputs]=useReducer((n:number)=>n+1,0);
   useEffect(()=>{
-    if (initial.warning || book===initial.book) return;
-    try { localStorage.setItem(key,JSON.stringify(book)); warn(""); }
-    catch {warn("Could not update this device. Recent changes and deletions only apply in this tab.");}
-  },[book,initial,key]);
+    function resetPrivateInputs(e:StorageEvent) {
+      if (e.key!==null && e.key!==key) return;
+      try {
+        const prev=parseBook(e.oldValue), next=parseBook(e.newValue);
+        if (!e.newValue || skills.some(k=>prev.history[k]?.some(a=>a.confidence &&
+          !next.history[k]?.some(b=>b.id===a.id && b.confidence)))) clearInputs();
+      } catch { clearInputs(); }
+    }
+    window.addEventListener("storage",resetPrivateInputs);
+    return ()=>window.removeEventListener("storage",resetPrivateInputs);
+  },[key]);
   useEffect(()=>{
     const update=()=>tick(Date.now());
     const timer=setInterval(update,15000);
@@ -53,6 +57,11 @@ export function useLearning(base:string) {
     tick(at);
     dispatch({type:"observe",skill,attempt:{id,at,source,correct,helped,caseId,
       confidence:confidence && confidence!=="Skip" ? confidence : undefined}});
+    // These predictions can stand alone, even if the learner stops before the final task.
+    if(source==="SQL lab" || source==="Binary search" || source==="Missing Codes") {
+      const [topic,unit]=skill.split("/");
+      window.dispatchEvent(new CustomEvent("practice",{detail:{topic,skill:unit,correct,at}}));
+    }
   }
   function consult(topic:"sql"|"search") {
     for (const skill of skills) {
@@ -86,8 +95,8 @@ export function ConfidencePicker({value,onChange,disabled=false}:{
   </div>;
 }
 
-export function NextIdea({skill,correct,confidence,helped=false}:{
-  skill:Skill;correct:boolean;confidence:Confidence;helped?:boolean;
+export function NextIdea({skill,correct,confidence,helped=false,compare=true}:{
+  skill:Skill;correct:boolean;confidence:Confidence;helped?:boolean;compare?:boolean;
 }) {
   const learning=useIdeas();
   if (!learning) return null;
@@ -99,7 +108,7 @@ export function NextIdea({skill,correct,confidence,helped=false}:{
       "Your answer worked. Want to test it on a different example?" :
       "Try the rule on a different input.";
   return <div className="next-idea"><p>{text}</p>
-    {!correct && confidence==="Confident" && <Contrast skill={skill}/>}
+    {compare && !correct && confidence==="Confident" && <Contrast skill={skill}/>}
     {active ? <button type="button" className="textBtn" onClick={()=>learning.start(skill)}>
       <Repeat2/> Revisit this idea</button> :
       <button type="button" className="textBtn" onClick={()=>learning.change("bookmark",skill)}>
