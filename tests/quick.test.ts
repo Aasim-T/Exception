@@ -2,6 +2,15 @@ import { describe, it, expect } from "vitest";
 import { makePlan, samplePapers, makeDrill } from "../src/quickLogic";
 import { runSQL } from "../src/engine";
 describe("Quick Exam", () => {
+  it("keeps row and recorded-value questions distinct on every round", () => {
+    for (let seed=0; seed<12; seed++) {
+      const rows=makeDrill("count",seed), recorded=makeDrill("null",seed);
+      expect(rows.prompt).toContain("COUNT(*)");
+      expect(recorded.prompt).toContain("COUNT(score)");
+      expect(rows.cells).toEqual(recorded.cells);
+      expect(Number(rows.answer)).toBeGreaterThan(Number(recorded.answer));
+    }
+  });
   it("uses one excerpt per paper and allocates the chosen revision time", () => {
     for (const total of [5, 15, 30, 60]) {
       const plan = makePlan([...samplePapers, samplePapers[0]], total);

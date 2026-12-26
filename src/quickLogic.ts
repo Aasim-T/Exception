@@ -182,7 +182,8 @@ export function makeDrill(id: Unit, seed: number): Drill {
     };
   }
   const distinct = id === "distinct";
-  const all = id === "count" && seed % 2 === 0;
+  // Keep each drill aligned with its follow-up. The NULL unit asks COUNT(score).
+  const all = id === "count";
   const cells = distinct
     ? [
         [a, b, a, c, b],
