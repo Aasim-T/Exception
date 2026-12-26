@@ -1,3 +1,4 @@
+import { ConfidencePicker, useConfidence, useIdeas, NextIdea } from "./Revisit";
 import { useState, type FormEvent } from "react";
 import {
   BookOpenCheck,
@@ -16,14 +17,17 @@ import {
 import {
   inRange,
   limits,
-  makeSchedule,
   subjects,
   type Topic,
 } from "./schedule";
+import {arrange,dayKey,cleanCalendar,defaultCalendar,type Calendar} from "./calendar";
+import {read,write} from "./study";
+import { splitTime } from "./schedule";
 import "./plan.css";
 
 type Props = {
   openLab: (topic: Topic) => void;
+  calendarKey: string;
   initialDays: number;
   initialMinutes: number;
   weak: string[];
@@ -56,6 +60,9 @@ const resources = {
 };
 
 function TutorCheck({ topic }: { topic: Topic }) {
+  const learning=useIdeas();
+  const [confidence,rate]=useConfidence();
+  const skill=topic==="sql" ? "sql/distinct" : "search/binary";
   const clip = resources[topic];
   const [choice, choose] = useState<number | null>(null);
   const solved = choice === clip.correct;
@@ -76,6 +83,7 @@ function TutorCheck({ topic }: { topic: Topic }) {
       </a>
       <strong>After watching</strong>
       <p>{clip.prompt}</p>
+      {choice===null && <ConfidencePicker value={confidence} onChange={rate}/>}
       <div
         className="plan-options"
         role="group"
@@ -87,6 +95,7 @@ function TutorCheck({ topic }: { topic: Topic }) {
             aria-pressed={choice === i}
             disabled={solved}
             onClick={() => {
+              if(choice===null) learning?.record(skill,"Video check",i===clip.correct,confidence);
               choose(i);
               window.dispatchEvent(
                 new CustomEvent("practice", {
@@ -107,8 +116,9 @@ function TutorCheck({ topic }: { topic: Topic }) {
           </p>
         )}
       </div>
+      {choice!==null && <NextIdea skill={skill} correct={solved} confidence={confidence}/>}
       {solved && (
-        <button className="plan-link" onClick={() => choose(null)}>
+        <button className="plan-link" onClick={() => {rate("");choose(null);}}>
           Try again
         </button>
       )}
@@ -150,6 +160,7 @@ function dateLabel(day: number) {
 export default function Plan({
   openLab,
   initialDays,
+  calendarKey,
   initialMinutes,
   weak,
   done,
@@ -162,10 +173,23 @@ export default function Plan({
   const [selected, select] = useState(0);
   const [light, setLight] = useState(false);
   const [updated, setUpdated] = useState(false);
-  const schedule = makeSchedule(days, budget, weak, done);
-  const day = schedule[selected];
-  const short = light && !selected;
-  const blocks = short ? makeSchedule(1, 5, weak, done)[0].blocks : day.blocks;
+  const [calendar,updateCalendar]=useState(()=>cleanCalendar(read(calendarKey,defaultCalendar)));
+  const [notice,say]=useState("");
+  const {schedule,deferred}=arrange(days,budget,weak,done,cleanCalendar(calendar));
+  const day = schedule[selected] ?? schedule[0];
+  const short = light && !selected && !day.paused;
+  const blocks = short ? splitTime(5,day.task,0) : day.blocks;
+  function adjust(next:Calendar) {
+    updateCalendar(next);
+    setLight(false);
+    say(write(calendarKey,next) ? "Schedule updated on this device." : "Storage unavailable. These dates are only in this tab.");
+  }
+  function changeDay(n?:number) {
+    const overrides={...calendar.overrides};
+    if(n===undefined) delete overrides[day.date];
+    else overrides[day.date]=n;
+    adjust({...calendar,overrides});
+  }
   const rest = blocks.reduce((total, b) => total + (b.rest ? b.minutes : 0), 0);
   const total = short ? 5 : day.minutes;
   function update(e: FormEvent<HTMLFormElement>) {
@@ -231,7 +255,7 @@ export default function Plan({
                 <CalendarDays aria-hidden="true" /> Your schedule
               </h2>
               <small role="status">
-                {days} {days === 1 ? "day" : "days"} · {budget} min per day
+                {days} {days === 1 ? "day" : "days"} · {budget} min default
               </small>
             </div>
             <div
@@ -243,20 +267,51 @@ export default function Plan({
                 <button
                   key={i}
                   aria-pressed={selected === i}
-                  aria-label={`${i ? "Day " + (i + 1) : "Today"}, ${dateLabel(i)}, ${subjects[d.topic]}`}
+                  aria-label={`${i ? "Day " + (i + 1) : "Today"}, ${dateLabel(i)}, ${d.paused?d.title:subjects[d.topic]}`}
                   onClick={() => select(i)}
                 >
                   {i === 0 ? "Today" : dateLabel(i)}
-                  <small>{d.topic === "sql" ? "SQL" : "Search"}</small>
+                  <small>{d.paused?d.title:d.topic === "sql" ? "SQL" : "Search"}</small>
                 </button>
               ))}
             </div>
+            <details className="plan-adjust">
+              <summary>Adjust dates or reschedule a missed day</summary>
+              <label>Exam date (optional)
+                <input type="date" min={dayKey()} value={calendar.exam} onChange={e=>{
+                  if(!e.target.validity.valid)return;
+                  select(0);
+                  adjust({...calendar,exam:e.target.value});
+                }}/>
+              </label>
+              {!day.examDay && <form key={day.date+":"+day.minutes} onSubmit={e=>{
+                e.preventDefault();
+                changeDay(Number(new FormData(e.currentTarget).get("override")));
+              }}>
+                <label>Minutes for {day.date}
+                  <input type="number" min="5" max="180" required name="override" defaultValue={day.minutes||budget}/>
+                </label>
+                <button className="secondary">Save minutes</button>
+              </form>}
+              <div className="idea-actions">
+                {!day.paused && <button className="secondary" onClick={()=>changeDay(0)}>Move work to the next study day</button>}
+                {Object.hasOwn(calendar.overrides,day.date) && <button onClick={()=>changeDay()}>Restore default day</button>}
+                {calendar.exam && <button onClick={()=>adjust({...calendar,exam:""})}>Clear exam date</button>}
+              </div>
+              <p>Rest days shift tasks forward. Your daily limits stay the same. The plan ends at the exam or the chosen number of days, whichever comes first.</p>
+            </details>
+            <small role="status">{notice}</small>
+            {!!deferred.length && <details className="plan-adjust"><summary>{deferred.length} {deferred.length===1?"activity":"activities"} outside this plan</summary>
+              <p>Restore a rest day or extend the plan if you want to fit these activities in.</p>
+              <ul>{deferred.map((t,i)=><li key={i}>{subjects[t.topic]} · {t.title}</li>)}</ul>
+            </details>}
+            {day.paused ? <div><h3>{day.title}</h3><p>{day.examDay?"No study scheduled on the exam date.":"No work is scheduled. Your next study day picks up the practice."}</p></div> : <>
             <div className="plan-split">
               <div>
                 <span className="plan-tag">{subjects[day.topic]}</span>
                 <h3>{day.title}</h3>
               </div>
-              {!selected && budget > 5 && (
+              {!selected && day.minutes > 5 && (
                 <button
                   className="plan-light"
                   aria-pressed={short}
@@ -305,9 +360,10 @@ export default function Plan({
               This rolling plan starts today and adapts when your practice
               changes.
             </small>
+            </>}
           </section>
         </div>
-        <aside>
+        {!day.paused && <aside>
           <section className="plan-panel plan-tutor">
             <h2>
               <MessageCircle aria-hidden="true" />
@@ -318,7 +374,7 @@ export default function Plan({
             </p>
           </section>
           <TutorCheck key={day.topic} topic={day.topic} />
-        </aside>
+        </aside>}
       </div>
     </div>
   );

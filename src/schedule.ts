@@ -126,7 +126,7 @@ const followUps: [string, string][] = [
   ],
 ];
 
-function splitTime(minutes: number, task: string, turn: number): Block[] {
+export function splitTime(minutes: number, task: string, turn: number): Block[] {
   const recap = Math.min(5, Math.ceil(minutes / 8));
   const pause = minutes < 12 ? 1 : minutes < 25 ? 2 : minutes < 45 ? 3 : 5;
   // Each cycle closes with a pause. The final recall has its own time allowance.
