@@ -32,7 +32,7 @@ function profile(input) {
   }
   return out;
 }
-async function rank(data, env) {
+export async function rank(data, env) {
   if (!env.GEMINI_API_KEY) return json({ error: "Unavailable" }, 503);
   const { q, excerpts } = data || {};
   if (

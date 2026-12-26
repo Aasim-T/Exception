@@ -2,6 +2,11 @@ import { createServer } from "node:http";
 import { readdirSync, readFileSync } from "node:fs";
 import { extname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { localRank } from "./worker/local-rank.mjs";
+
+const requested = process.argv.includes("--rank");
+const ranking = requested && process.env.GEMINI_API_KEY ? localRank(process.env) : null;
+const port = process.argv.slice(2).find(arg => /^\d+$/.test(arg)) ?? "5190";
 
 const base = new URL("./build-client/", import.meta.url);
 const types = {
@@ -14,6 +19,7 @@ for (const name of ["index.html", ...readdirSync(fileURLToPath(new URL("assets/"
 }
 const server = createServer((req, res) => {
   const path = req.url.split("?")[0];
+  if (ranking && path.startsWith("/api/")) return ranking(req, res, server.address().port);
   const file = path === "/" ? "/index.html" : path;
   if (!["GET", "HEAD"].includes(req.method) || !files.has(file)) {
     res.writeHead(404).end();
@@ -26,6 +32,7 @@ server.on("error", err => {
   console.error(err.code === "EADDRINUSE" ? "Port in use. Try node demo.mjs 5191" : err.message);
   process.exitCode = 1;
 });
-server.listen(Number(process.argv[2] || 5190), "127.0.0.1", () => {
+server.listen(Number(port), "127.0.0.1", () => {
   console.log("Open http://127.0.0.1:" + server.address().port + "/ in your browser. Press Ctrl+C to stop.");
+  if (requested) console.log(ranking ? "Optional Gemini excerpt ranking enabled." : "No server key configured. Search stays local.");
 });
