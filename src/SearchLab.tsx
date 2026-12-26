@@ -112,8 +112,8 @@ function Experiment({ values,assisted,remember }: {
   values:number[]; assisted:Set<string>; remember:(problem:string)=>void;
 }) {
   const learning=useIdeas();
-  const [confidence,rate]=useConfidence();
-  const [reasonConfidence,rateReason]=useConfidence();
+  const [confidence,rate,forecast]=useConfidence();
+  const [reasonConfidence,rateReason,reasonRating]=useConfidence();
   const targets = [...new Set(values)];
   const [target, setTarget] = useState(
     values[Math.floor((values.length - 1) / 2)],
@@ -159,7 +159,7 @@ function Experiment({ values,assisted,remember }: {
 
   return (
     <>
-      {tick===0 && <ConfidencePicker value={confidence} onChange={rate}/>}
+      {tick===0 && <ConfidencePicker forecast={forecast} value={confidence} onChange={rate}/>}
       {usedHelp && !hint && tick===0 && <small>Hint used on this array and target. This attempt counts as supported practice.</small>}
       <div className="searchlab-setup">
         <div className="searchlab-inputs">
@@ -209,7 +209,7 @@ function Experiment({ values,assisted,remember }: {
             className="searchlab-primary"
             disabled={prediction === null}
             onClick={() => {
-              learning?.record("search/binary","Binary search",prediction===found,confidence,usedHelp);
+              learning?.record("search/binary","Binary search",prediction===found,forecast,usedHelp);
               advance(1);
             }}
           >
@@ -316,7 +316,7 @@ function Experiment({ values,assisted,remember }: {
               What makes it safe to discard one side in this version of binary
               search?
             </p>
-            {reason===null && <ConfidencePicker value={reasonConfidence} onChange={rateReason}/>}
+            {reason===null && <ConfidencePicker forecast={reasonRating} value={reasonConfidence} onChange={rateReason}/>}
             <div
               className="searchlab-reasons"
               role="group"
@@ -328,7 +328,7 @@ function Experiment({ values,assisted,remember }: {
                   key={r}
                   aria-pressed={reason === i}
                   onClick={() => {
-                    if(reason===null) learning?.record("search/binary","Binary search",i===1,reasonConfidence);
+                    if(reason===null) learning?.record("search/binary","Binary search",i===1,reasonRating);
                     chooseReason(i);
                     if(reason!==null || !learning) window.dispatchEvent(
                       new CustomEvent("practice", {

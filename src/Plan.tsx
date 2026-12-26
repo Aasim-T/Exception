@@ -61,7 +61,7 @@ const resources = {
 
 function TutorCheck({ topic }: { topic: Topic }) {
   const learning=useIdeas();
-  const [confidence,rate]=useConfidence();
+  const [confidence,rate,forecast]=useConfidence();
   const skill=topic==="sql" ? "sql/distinct" : "search/binary";
   const clip = resources[topic];
   const [choice, choose] = useState<number | null>(null);
@@ -83,7 +83,7 @@ function TutorCheck({ topic }: { topic: Topic }) {
       </a>
       <strong>After watching</strong>
       <p>{clip.prompt}</p>
-      {choice===null && <ConfidencePicker value={confidence} onChange={rate}/>}
+      {choice===null && <ConfidencePicker forecast={forecast} value={confidence} onChange={rate}/>}
       <div
         className="plan-options"
         role="group"
@@ -95,7 +95,7 @@ function TutorCheck({ topic }: { topic: Topic }) {
             aria-pressed={choice === i}
             disabled={solved}
             onClick={() => {
-              if(choice===null) learning?.record(skill,"Video check",i===clip.correct,confidence);
+              if(choice===null) learning?.record(skill,"Video check",i===clip.correct,forecast);
               choose(i);
               window.dispatchEvent(
                 new CustomEvent("practice", {

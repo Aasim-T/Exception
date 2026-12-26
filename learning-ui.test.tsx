@@ -40,10 +40,14 @@ it("carries a confident Quick Exam miss through Plan, a fresh check, delayed rev
     await click("Start revision");
     expect(q(".quick-quiz .certainty [aria-pressed=true]")).toBeNull();
     await click("Confident",".quick-quiz");
+    const estimate=q(".quick-quiz .estimate-choice select");
+    expect(estimate.value).toBe("");
+    await act(async()=>{estimate.value="90";estimate.dispatchEvent(new Event("change",{bubbles:true}));});
     await input(".quick-written input","99");
     await click("Check prediction");
     expect(state().status).toBe("open");
     expect(localStorage.getItem(key)).toContain("Confident");
+    expect(JSON.parse(localStorage.getItem(key)!).history["sql/distinct"][0].estimate).toBe(90);
     await click("Study","nav");
     await click("Plan my study");
     await click("Try a fresh case");
@@ -55,7 +59,12 @@ it("carries a confident Quick Exam miss through Plan, a fresh check, delayed rev
     await solve(2);
     expect(state().status).toBe("resolved");
     await click("Notebook","nav");
+    expect(q(".calibration").textContent).toContain("90%");
+    expect(q(".calibration").textContent).toContain("0 of 1");
     await click("Clear confidence choices");
+    expect(localStorage.getItem(key)).not.toContain("estimate");
+    expect(q(".calibration").textContent).toContain("No rated answers");
+    expect(state().status).toBe("resolved");
     expect(localStorage.getItem(key)).not.toContain("Confident");
     await click("Delete",".idea-row");
     expect(state()).toBeUndefined();

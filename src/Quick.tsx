@@ -27,7 +27,7 @@ type OpenLab = (topic: Topic) => void;
 type Plan = ReturnType<typeof makePlan>;
 function Questions({ plan, openLab }: { plan: Plan; openLab: OpenLab }) {
   const learning=useIdeas();
-  const [confidence,rate]=useConfidence();
+  const [confidence,rate,forecast]=useConfidence();
   const [round, setRound] = useState(() => Math.floor(Math.random() * 10000));
   const [guess, setGuess] = useState("");
   const [rotation, setRotation] = useState(() => Math.floor(Math.random() * 3));
@@ -43,7 +43,7 @@ function Questions({ plan, openLab }: { plan: Plan; openLab: OpenLab }) {
   function answer(choice: string) {
     if (selected !== undefined) return;
     hideAnswer(confidence==="Confident" && item.answer!==choice);
-    learning?.record((item.topic+"/"+item.id) as Skill,"Quick Exam",item.answer===choice,confidence);
+    learning?.record((item.topic+"/"+item.id) as Skill,"Quick Exam",item.answer===choice,forecast);
     setAnswers([...answers, choice]);
     window.dispatchEvent(
       new CustomEvent("practice", {
@@ -131,7 +131,7 @@ function Questions({ plan, openLab }: { plan: Plan; openLab: OpenLab }) {
           ))}
         </div>
       </div>
-      {selected===undefined && <ConfidencePicker value={confidence} onChange={rate}/>}
+      {selected===undefined && <ConfidencePicker forecast={forecast} value={confidence} onChange={rate}/>}
       {item.topic === "sql" ? (
         <form
           className="quick-written"

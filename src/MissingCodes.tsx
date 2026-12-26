@@ -20,8 +20,8 @@ function makeCase() {
 function Investigation() {
   const [choice, choose] = useState("");
   const learning=useIdeas();
-  const [certainty,rate]=useConfidence();
-  const [parcelConfidence,rateParcel]=useConfidence();
+  const [certainty,rate,claimRating]=useConfidence();
+  const [parcelConfidence,rateParcel,parcelRating]=useConfidence();
   const [rows, edit] = useState<Cell[]>([0, 14, 23, 36, null, null]);
   const [logs, save] = useState<Log[]>([]);
   const [feedback, explain] = useState("");
@@ -73,9 +73,9 @@ function Investigation() {
       <p>A college lab logged six 3D print jobs with four distinct project codes. The assistant says exactly two jobs have no code. Does that follow?</p>
       {!choice ? (
         <>
-          <ConfidencePicker value={certainty} onChange={rate}/>
+          <ConfidencePicker forecast={claimRating} value={certainty} onChange={rate}/>
           <div className="mc-actions">
-            {claims.map(c => <button key={c} className="secondary" onClick={() => {learning?.record("sql/missing-codes","Missing Codes",c===claims[2],certainty);choose(c);}}>{c}</button>)}
+            {claims.map(c => <button key={c} className="secondary" onClick={() => {learning?.record("sql/missing-codes","Missing Codes",c===claims[2],claimRating);choose(c);}}>{c}</button>)}
           </div>
         </>
       ) : (
@@ -131,12 +131,12 @@ function Investigation() {
         <>
           <h3>Try it on a parcel register</h3>
           <p>Of {task.total} parcels, {task.recorded} have a recorded locker number. There are {task.distinct} distinct locker numbers. How many parcels lack a locker number?</p>
-          {result===null && <ConfidencePicker value={parcelConfidence} onChange={rateParcel}/>}
+          {result===null && <ConfidencePicker forecast={parcelRating} value={parcelConfidence} onChange={rateParcel}/>}
           {result === null ? (
             <form className="mc-actions" onSubmit={event => {
               event.preventDefault();
               const value = Number(new FormData(event.currentTarget).get("missing"));
-              learning?.record("sql/missing-codes","Missing Codes",value===task.total-task.recorded,parcelConfidence);
+              learning?.record("sql/missing-codes","Missing Codes",value===task.total-task.recorded,parcelRating);
               setResult(value);
               if(!learning) window.dispatchEvent(new CustomEvent("practice", {detail: {
                 topic: "sql", skill: "missing-codes", correct: value === task.total - task.recorded,

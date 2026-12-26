@@ -53,6 +53,7 @@ import { ConfidencePicker, useConfidence, useIdeas, useLearning, LearningContext
 import { stateOf, type Skill } from "./followups";
 import {useDeviceState} from "./deviceState";
 import {useNotebook} from "./notebook";
+import Calibration from "./CalibrationPanel";
 const countSkills: Skill[] = ["sql/count","sql/null","sql/distinct"];
 import { SearchEvidenceContext, SearchEvidence, useSearchEvidence } from "./SearchEvidence";
 import SearchLab from "./SearchLab";
@@ -261,7 +262,7 @@ function Assessment({
   save: (t: Test) => void;
 }) {
   const learning = useIdeas();
-  const [confidence,rate]=useConfidence();
+  const [confidence,rate,forecast]=useConfidence();
   const values = later ? attendance : inventory;
   const options: Rule[] = later
     ? ["unique", "adjacent", "complete", "present"]
@@ -282,8 +283,9 @@ function Assessment({
     try {
       const expected = await runSQL(values);
       const answers = v.map(Number);
-      countSkills.forEach((k,i)=>learning?.record(k,"SQL notebook",answers[i]===expected[i],confidence,consulted));
-      learning?.record("sql/rule","SQL notebook",rule==="complete",confidence,consulted);
+      const group={id:crypto.randomUUID(),parts:4 as const,sharedHelp:consulted};
+      countSkills.forEach((k,i)=>learning?.record(k,"SQL notebook",answers[i]===expected[i],forecast,consulted,undefined,group));
+      learning?.record("sql/rule","SQL notebook",rule==="complete",forecast,consulted,undefined,group);
       save({ expected, answers, time: Date.now(), reason, rule, rows: values });
       window.dispatchEvent(
         new CustomEvent("practice", {
@@ -344,7 +346,7 @@ function Assessment({
           {error}
         </p>
       )}
-      <ConfidencePicker value={confidence} onChange={rate} disabled={busy}/>
+      <ConfidencePicker forecast={forecast} value={confidence} onChange={rate} disabled={busy}/>
       <button disabled={busy} className="primary" onClick={submit}>
         Check first attempt
       </button>
@@ -493,6 +495,7 @@ function Notebook({
         Saved experiments and practice reviews. Return here 48 hours after
         saving a rule.
       </p>
+      {learning && <Calibration book={learning.book}/>}
       <RevisitPanel full/>
       <SearchEvidence/>
       <div className="between settings">
@@ -626,7 +629,7 @@ function Lab({
   mode: boolean;
 }) {
   const learning=useIdeas();
-  const [confidence,rate]=useConfidence();
+  const [confidence,rate,forecast]=useConfidence();
   const [source, setSource] = use<Source>(sample),
     [show, popup] = use(""),
     [phase, stage] = use(0);
@@ -730,9 +733,10 @@ function Lab({
       };
       // A repeated run of an unchanged table in the same challenge is a retry.
       if (!log.some(p=>p.goal===a.goal && listing(p.rows)===listing(data))) {
+        const group={id:crypto.randomUUID(),parts:3 as const,sharedHelp:a.hint};
         countSkills.forEach((k,i)=>{
           const supported = a.hint && focusIndex===i;
-          learning?.record(k,"SQL lab",a.predicted[i]===actual[i],confidence,supported);
+          learning?.record(k,"SQL lab",a.predicted[i]===actual[i],forecast,supported,undefined,group);
         });
       }
       result(a);
@@ -984,7 +988,7 @@ function Lab({
               <>
                 <p>What will each query return for this table?</p>
                 <CountsForm values={pred} set={guess} disabled={busy} />
-                <ConfidencePicker value={confidence} onChange={rate} disabled={busy}/>
+                <ConfidencePicker forecast={forecast} value={confidence} onChange={rate} disabled={busy}/>
                 {error && (
                   <p role="alert" className="alert">
                     {error}

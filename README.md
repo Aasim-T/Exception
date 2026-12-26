@@ -1,4 +1,4 @@
-# Exception 3.0 · Gemini tutor build
+# Exception 3.0 · Confidence calibration build
 
 This release addresses the eight [logic audit findings](docs/Logic-fixes.md). Close or reload older tabs before using it. The local demo uses the existing storage keys, so using the same browser at the same address and port keeps your saved work.
 
@@ -13,6 +13,14 @@ node demo.mjs
 ```
 
 Open [the local demo](http://127.0.0.1:5190/). The compiled app uses this browser for storage. It works without npm installation, a login, a database or a model key. External video links need internet. Press Ctrl+C to stop. If the port is busy, run `node demo.mjs 5191` and use the printed address. Stay on the same host and port to see the same saved work. Opening index.html directly can prevent SQLite from loading.
+
+## Confidence calibration
+
+Choose **Guessing**, **Unsure** or **Confident** before submitting an answer. You can optionally estimate the chance your whole answer is correct from 0% to 100% in five-point increments. **Skip** and an empty choice are always available. Changing the label clears its estimate.
+
+Open **Notebook → Confidence calibration**. Use **View results for** to switch between all six skills and an individual skill. Expand the estimate ranges to see where your predictions were high or low. Results never affect your grade or change the review schedule. Clear both labels and percentages in **Notebook → Attempt history and privacy → Clear confidence choices**.
+
+See [how the comparison works](docs/Calibration.md) and the [ConstructEd project write-up](docs/ConstructEd-Writeup.md).
 
 ## Try the new features
 

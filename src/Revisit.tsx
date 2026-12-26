@@ -51,11 +51,14 @@ export function useLearning(base:string) {
     change("start",skill);
     select(skill);
   }
-  function record(skill:Skill,source:Source,correct:boolean,confidence:Confidence="",helped=false,
-    caseId?:number,id=crypto.randomUUID()) {
+  function record(skill:Skill,source:Source,correct:boolean,rating:Confidence|Rating="",helped=false,
+    caseId?:number,group?:{id:string;parts:3|4;sharedHelp:boolean}) {
+    const {confidence,estimate}=typeof rating==="string"?{confidence:rating,estimate:undefined}:rating;
     const at=Date.now();
     tick(at);
-    dispatch({type:"observe",skill,attempt:{id,at,source,correct,helped,caseId,
+    dispatch({type:"observe",skill,attempt:{id:group?.id??crypto.randomUUID(),at,source,correct,helped,caseId,
+      parts:group?.parts, sharedHelp:group?.sharedHelp,
+      estimate:confidence && confidence!=="Skip" ? estimate : undefined,
       confidence:confidence && confidence!=="Skip" ? confidence : undefined}});
     // These predictions can stand alone, even if the learner stops before the final task.
     if(source==="SQL lab" || source==="Binary search" || source==="Missing Codes") {
@@ -79,19 +82,31 @@ export function useLearning(base:string) {
 type Learning = ReturnType<typeof useLearning>;
 export const LearningContext = createContext<Learning|null>(null);
 export const useIdeas=()=>useContext(LearningContext);
+type Rating={confidence:Confidence;estimate?:number};
+type Forecast=Rating & {update:(value:number|undefined)=>void};
 export function useConfidence() {
   const [confidence,set]=useState<Confidence>("");
+  const [estimate,update]=useState<number>();
   const version=useIdeas()?.privacyVersion;
-  useEffect(()=>set(""),[version]);
-  return [confidence,set] as const;
+  function rate(value:Confidence) {set(value);update(undefined);}
+  useEffect(()=>{rate("");},[version]);
+  return [confidence,rate,{confidence,estimate,update}] as const;
 }
-export function ConfidencePicker({value,onChange,disabled=false}:{
-  value:Confidence;onChange:(c:Confidence)=>void;disabled?:boolean;
+export function ConfidencePicker({value,onChange,forecast,disabled=false}:{
+  value:Confidence;onChange:(c:Confidence)=>void;forecast:Forecast;disabled?:boolean;
 }) {
   return <div className="certainty" role="group" aria-label="Confidence before answering">
     <span>How sure are you? <small>Optional</small></span>
     <div>{levels.map(c=><button key={c} type="button" disabled={disabled}
       aria-pressed={value===c} onClick={()=>onChange(value===c ? "" : c)}>{c}</button>)}</div>
+    {value && value!=="Skip" && <label className="estimate-choice">
+      Chance my whole answer is correct
+      <select disabled={disabled} value={forecast.estimate??""}
+        onChange={e=>forecast.update(e.target.value===""?undefined:Number(e.target.value))}>
+        <option value="">Optional</option>
+        {Array.from({length:21},(_,i)=>i*5).map(n=><option key={n} value={n}>{n}%</option>)}
+      </select>
+    </label>}
   </div>;
 }
 
@@ -181,6 +196,7 @@ export function RevisitPanel({full=false}:{full?:boolean}) {
         <ol className="idea-history">{records.map(r=><li key={r.skill+r.id}>
           <b>{concepts[r.skill]}</b> · {r.source} · {format(r.at)}<br/>
           {r.correct?"Correct":"Incorrect"}{r.helped?" · Used help":""}{r.confidence && " · "+r.confidence}
+          {r.confidence && Number.isFinite(r.estimate) && " · "+r.estimate+"%"+(r.parts?" for the whole answer":"")}
           {r.caseId && " · Case "+r.caseId}
         </li>)}</ol>
       </details>
@@ -202,7 +218,7 @@ function Practice({item,learning}:{item:Item;learning:Learning}) {
   const [task]=useState(()=>checkFor(key,item.serial));
   const [answer,setAnswer]=useState("");
   const [why,choose]=useState("");
-  const [confidence,rate]=useConfidence();
+  const [confidence,rate,forecast]=useConfidence();
   const [help,setHelp]=useState(item.current?.helped ? 1 : 0);
   const [result,finish]=useState<boolean|null>(null);
   const ref=useRef<HTMLDialogElement>(null);
@@ -225,7 +241,7 @@ function Practice({item,learning}:{item:Item;learning:Learning}) {
         e.preventDefault();
         if(!/^\d{1,5}$/.test(answer) || !why || !item.current) return;
         const ok=Number(answer)===task.answer && why===task.why;
-        record(key,"Follow-up",ok,confidence,help>0,item.serial);
+        record(key,"Follow-up",ok,forecast,help>0,item.serial);
         const [topic,skill]=key.split("/");
         window.dispatchEvent(new CustomEvent("practice",{detail:{topic,skill,correct:ok && !help}}));
         finish(ok);
@@ -237,7 +253,7 @@ function Practice({item,learning}:{item:Item;learning:Learning}) {
             <input type="radio" name="explanation" required checked={why===option} onChange={()=>choose(option)}/>{option}
           </label>)}
         </fieldset>
-        <ConfidencePicker value={confidence} onChange={rate}/>
+        <ConfidencePicker forecast={forecast} value={confidence} onChange={rate}/>
         {help>0 && <div role="status" className="review-hint">{task.hints.slice(0,help).join(" ")}
           <br/>This counts as supported practice.</div>}
         {help>0 && <Contrast skill={key}/>}
