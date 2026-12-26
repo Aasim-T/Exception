@@ -97,8 +97,12 @@ export async function session(): Promise<Session> {
       signal: AbortSignal.timeout(8000),
     });
     if (r.status === 401) return { ...base, login: true };
-    if (r.ok && r.headers.get("content-type")?.includes("application/json"))
-      return await r.json();
+    if (r.ok && r.headers.get("content-type")?.includes("application/json")) {
+      const account=await r.json();
+      if (account.localDemo && location.hostname==="127.0.0.1")
+        return {...base,ai:!!account.ai,profile:read("guest.profile",null)};
+      return account;
+    }
     if (
       import.meta.env.DEV ||
       ["localhost", "127.0.0.1"].includes(location.hostname)
@@ -144,12 +148,15 @@ export function matches(list: Material[], q: string) {
 }
 
 // Preserve follow-up at the level of the missed concept. Lab results are distinct.
-export function planSignals(a: Activity, today: string) {
+export function planSignals(a: Activity, today: string, tracked: string[] = []) {
   const weak = new Set<string>(),
     done = new Set<string>();
   for (const [key, result] of Object.entries(a.results)) {
     const topic = key.split("/")[0];
     if (topic !== "sql" && topic !== "search") continue;
+    // Old topic-wide summaries cannot override a more specific review state.
+    if (!result.correct && (tracked.includes(key) ||
+        (key===topic && tracked.some(k=>k.startsWith(topic+"/"))))) continue;
     if (!result.correct) weak.add(topic);
     else if (result.day === today) done.add(topic);
   }

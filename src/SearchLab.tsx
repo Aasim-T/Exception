@@ -1,3 +1,5 @@
+import { ConfidencePicker, useConfidence, useIdeas, NextIdea } from "./Revisit";
+import { SaveTrace } from "./SearchEvidence";
 import { useState } from "react";
 import {
   Binary,
@@ -107,6 +109,10 @@ function TraceRow({
 }
 
 function Experiment({ values }: { values: number[] }) {
+  const learning=useIdeas();
+  const [confidence,rate]=useConfidence();
+  const [reasonConfidence,rateReason]=useConfidence();
+  const [usedHelp,help]=useState(false);
   const targets = [...new Set(values)];
   const [target, setTarget] = useState(
     values[Math.floor((values.length - 1) / 2)],
@@ -139,6 +145,8 @@ function Experiment({ values }: { values: number[] }) {
     setTick(0);
     setTarget(next);
     predict(null);
+    rate("");
+    help(false);
     showHint(false);
   }
   function advance(next: number) {
@@ -149,6 +157,7 @@ function Experiment({ values }: { values: number[] }) {
 
   return (
     <>
+      {tick===0 && <ConfidencePicker value={confidence} onChange={rate}/>}
       <div className="searchlab-setup">
         <div className="searchlab-inputs">
           <div
@@ -196,7 +205,10 @@ function Experiment({ values }: { values: number[] }) {
             type="button"
             className="searchlab-primary"
             disabled={prediction === null}
-            onClick={() => advance(1)}
+            onClick={() => {
+              learning?.record("search/binary","Binary search",prediction===found,confidence,usedHelp);
+              advance(1);
+            }}
           >
             <Play size={16} /> Start trace
           </button>
@@ -277,6 +289,7 @@ function Experiment({ values }: { values: number[] }) {
           </div>
         )}
       </div>
+      {done && <NextIdea skill="search/binary" confidence={confidence} correct={prediction===found} helped={usedHelp}/>}
       <div className="searchlab-mission">
         <div className="searchlab-line">
           <h3>Two outcomes, one array</h3>
@@ -300,6 +313,7 @@ function Experiment({ values }: { values: number[] }) {
               What makes it safe to discard one side in this version of binary
               search?
             </p>
+            {reason===null && <ConfidencePicker value={reasonConfidence} onChange={rateReason}/>}
             <div
               className="searchlab-reasons"
               role="group"
@@ -311,6 +325,7 @@ function Experiment({ values }: { values: number[] }) {
                   key={r}
                   aria-pressed={reason === i}
                   onClick={() => {
+                    if(reason===null) learning?.record("search/binary","Binary search",i===1,reasonConfidence);
                     chooseReason(i);
                     window.dispatchEvent(
                       new CustomEvent("practice", {
@@ -323,6 +338,8 @@ function Experiment({ values }: { values: number[] }) {
                 </button>
               ))}
             </div>
+            {reason === 1 && <SaveTrace values={values} hit={evidence.hit!} miss={evidence.miss!}
+              explanation={reasons[reason]}/>}
             {reason !== null && (
               <p role="status" className="searchlab-feedback">
                 {reason === 1
@@ -344,7 +361,7 @@ function Experiment({ values }: { values: number[] }) {
               type="button"
               className="searchlab-hint"
               aria-expanded={hint}
-              onClick={() => showHint(!hint)}
+              onClick={() => {help(true);showHint(!hint);}}
             >
               <Lightbulb size={16} />
               {hint ? "Hide hint" : "Show hint"}

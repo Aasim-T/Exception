@@ -1,6 +1,8 @@
 import type { Cell, Counts, Goal } from "./engine";
 import { rules, sourceCheck, type Rule } from "./assessment";
+export type Citation = {id:string;title:string;page:number;offset:number;text:string};
 export type Source = {
+  citation?: Citation;
   text: string;
   rows: Cell[];
   query: number;
@@ -51,6 +53,7 @@ export function exportNote(e: Entry) {
     "# Exception • SQL lab",
     new Date(e.id).toLocaleString(),
     "## Original source",
+    ...(e.source.citation ? [e.source.citation.title+" · p. "+e.source.citation.page+" · offset "+e.source.citation.offset] : []),
     e.source.text,
     "Mapped to marks " + listing(e.source.rows),
     ...(audit ? [audit.message] : []),
