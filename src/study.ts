@@ -111,20 +111,47 @@ export async function session(): Promise<Session> {
   } catch {}
   return { ...base, error: true, scope: "offline" };
 }
+// Split long lines at token boundaries. Original page offsets stay in UTF-16
+// units so the source reader can use slice() without reconstructing text.
+function chunks(page:string) {
+  const result:{text:string;offset:number}[]=[];
+  for(const line of page.matchAll(/[^\n]+/g)){
+    const text=line[0];
+    let start=0;
+    while(start<text.length){
+      let end=Math.min(start+620,text.length);
+      if(end<text.length){
+        if(/[\uD800-\uDBFF]/.test(text[end-1])) end--;
+        if(/^[\p{L}\d]/u.test(text.slice(end,end+2))){
+          const tail=text.slice(start,end).match(/[\p{L}\d]+$/u);
+          if(tail) end-=tail[0].length;
+        }
+      }
+      if(end===start){
+        // A single token longer than the excerpt cannot match a whole query term.
+        start+=text.slice(start).match(/^[\p{L}\d]+/u)![0].length;
+        continue;
+      }
+      const piece=text.slice(start,end);
+      if(piece.trim()) result.push({text:piece,offset:line.index!+start});
+      start=end;
+    }
+  }
+  return result;
+}
 export function passages(list: Material[]) {
   return list
     .filter((m) => m.active)
     .flatMap((m) =>
       m.text.split("\f").flatMap((p, i) =>
-        Array.from(p.matchAll(/[^\n]{1,620}/g))
+        chunks(p)
           .map((match) => ({
             id: m.id,
             title: m.title,
             page: i + 1,
-            offset: match.index!,
-            text: match[0],
-          }))
-          .filter((x) => x.text.trim()),
+            offset: match.offset,
+            text: match.text,
+          })),
       ),
     );
 }

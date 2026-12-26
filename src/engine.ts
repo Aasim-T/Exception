@@ -95,6 +95,10 @@ export function parseSource(text: string): Parsed {
         "Include exactly one expression such as COUNT(*), COUNT(marks) or COUNT(DISTINCT marks).",
     };
   }
+  // NULL is a constant in these expressions. Mapping it to marks changes the result.
+  if (/^(?:distinct\s+)?null$/i.test(match[1])) {
+    return {error:"COUNT(NULL) counts a constant. Choose COUNT(*) or a column such as COUNT(marks) for this lab."};
+  }
   const query = match[1] === "*" ? 0 : match[2] ? 2 : 1;
   const body = text
     .replace(call, " COUNT_RESULT ")
