@@ -108,11 +108,12 @@ function TraceRow({
   );
 }
 
-function Experiment({ values }: { values: number[] }) {
+function Experiment({ values,assisted,remember }: {
+  values:number[]; assisted:Set<string>; remember:(problem:string)=>void;
+}) {
   const learning=useIdeas();
   const [confidence,rate]=useConfidence();
   const [reasonConfidence,rateReason]=useConfidence();
-  const [usedHelp,help]=useState(false);
   const targets = [...new Set(values)];
   const [target, setTarget] = useState(
     values[Math.floor((values.length - 1) / 2)],
@@ -120,6 +121,8 @@ function Experiment({ values }: { values: number[] }) {
   const [prediction, predict] = useState<boolean | null>(null);
   const [tick, setTick] = useState(0);
   const [hint, showHint] = useState(false);
+  const problem=values.join(",")+"|"+target;
+  const usedHelp=assisted.has(problem);
   const [reason, chooseReason] = useState<number | null>(null);
   const [evidence, setEvidence] = useState<{ hit?: number; miss?: number }>({});
   const binary = trace(values, target, "binary");
@@ -146,7 +149,6 @@ function Experiment({ values }: { values: number[] }) {
     setTarget(next);
     predict(null);
     rate("");
-    help(false);
     showHint(false);
   }
   function advance(next: number) {
@@ -158,6 +160,7 @@ function Experiment({ values }: { values: number[] }) {
   return (
     <>
       {tick===0 && <ConfidencePicker value={confidence} onChange={rate}/>}
+      {usedHelp && !hint && tick===0 && <small>Hint used on this array and target. This attempt counts as supported practice.</small>}
       <div className="searchlab-setup">
         <div className="searchlab-inputs">
           <div
@@ -327,9 +330,9 @@ function Experiment({ values }: { values: number[] }) {
                   onClick={() => {
                     if(reason===null) learning?.record("search/binary","Binary search",i===1,reasonConfidence);
                     chooseReason(i);
-                    window.dispatchEvent(
+                    if(reason!==null || !learning) window.dispatchEvent(
                       new CustomEvent("practice", {
-                        detail: { topic: "search", correct: i === 1 },
+                        detail: { topic: "search", skill:"binary", correct: i === 1 },
                       }),
                     );
                   }}
@@ -361,7 +364,7 @@ function Experiment({ values }: { values: number[] }) {
               type="button"
               className="searchlab-hint"
               aria-expanded={hint}
-              onClick={() => {help(true);showHint(!hint);}}
+              onClick={() => {remember(problem);showHint(!hint);}}
             >
               <Lightbulb size={16} />
               {hint ? "Hide hint" : "Show hint"}
@@ -380,7 +383,21 @@ function Experiment({ values }: { values: number[] }) {
   );
 }
 
-export default function SearchLab() {
+function loadHints(key:string) {
+  try {
+    const saved:unknown=JSON.parse(window.sessionStorage.getItem(key)??"[]");
+    if(Array.isArray(saved)) return new Set<string>(saved.filter(v=>typeof v==="string"));
+  } catch { /* Without session storage, retain help in the mounted lab. */ }
+  return new Set<string>();
+}
+export default function SearchLab({hintKey="guest.exception3.searchHints"}:{hintKey?:string}) {
+  const [assisted,setAssisted]=useState(()=>loadHints(hintKey));
+  function remember(problem:string) {
+    const next=new Set(assisted).add(problem);
+    setAssisted(next);
+    try {window.sessionStorage.setItem(hintKey,JSON.stringify([...next]));}
+    catch { /* The in-memory record still applies until reload. */ }
+  }
   const [draft, setDraft] = useState(sample);
   const [version, setVersion] = useState(0);
   const values = readArray(draft);
@@ -437,7 +454,7 @@ export default function SearchLab() {
             : "Enter 3–8 integers from −99 to 99, with commas between them."}
         </p>
         {values && (
-          <Experiment key={version + ":" + values.join(",")} values={values} />
+          <Experiment key={version + ":" + values.join(",")} values={values} assisted={assisted} remember={remember} />
         )}
       </div>
     </section>

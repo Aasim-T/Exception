@@ -1,4 +1,6 @@
-# Exception 3.0 · Study build
+# Exception 3.0 · Corrected study build
+
+This release addresses the eight [logic audit findings](docs/Logic-fixes.md). Close or reload older tabs before using it. The local demo uses the existing storage keys, so using the same browser at the same address and port keeps your saved work.
 
 Exception helps a learner test a rule on examples that separate competing explanations. Quick Exam and Effective Learner share the SQL and binary search labs. **Revisit this idea** carries missed predictions, requests for help and bookmarks across sessions.
 

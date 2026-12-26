@@ -51,6 +51,8 @@ import {
 } from "./model";
 import { ConfidencePicker, useConfidence, useIdeas, useLearning, LearningContext, RevisitPanel, FollowupDialog, NextIdea } from "./Revisit";
 import { stateOf, type Skill } from "./followups";
+import {useDeviceState} from "./deviceState";
+import {useNotebook} from "./notebook";
 const countSkills: Skill[] = ["sql/count","sql/null","sql/distinct"];
 import { SearchEvidenceContext, SearchEvidence, useSearchEvidence } from "./SearchEvidence";
 import SearchLab from "./SearchLab";
@@ -98,6 +100,7 @@ import {
   type Profile,
   type Material,
   type Session,
+  type Activity,
 } from "./study";
 import "./start.css";
 
@@ -414,6 +417,7 @@ function Trail({ items }: { items: Attempt[] }) {
 function Notebook({
   notes,
   put,
+  consultNote,
   clear,
   mode,
   toggle,
@@ -421,6 +425,7 @@ function Notebook({
 }: {
   notes: Entry[];
   put: (v: Entry) => void;
+  consultNote: (id:number,at:number) => void;
   clear: () => void;
   mode: boolean;
   toggle: () => void;
@@ -436,11 +441,11 @@ function Notebook({
     return () => clearInterval(id);
   }, []);
   const due = notes.some((e) => !e.review && isDue(e.id, now));
-  function markConsulted() {
+  function markConsulted(entry:Entry) {
     learning?.consult("sql");
-    if (due && !consulted) remember(true);
+    const at=Date.now();
+    if (!entry.review && !entry.consultedAt && isDue(entry.id,at)) consultNote(entry.id,at);
   }
-  const [consulted, remember] = use(false);
   const unfinished = notes.find((e) => e.id === pending && !e.transfer);
   if (unfinished)
     return (
@@ -457,13 +462,15 @@ function Notebook({
         />
       </>
     );
-  const active = notes.find((e) => e.id === review);
+  const active = notes.find((e) => e.id === review && !e.review);
+  const consulted = !!active?.consultedAt;
   if (active)
     return (
       <>
         <button className="textBtn" onClick={() => rev(0)}>
           Cancel review
         </button>
+        {consulted && <p className="info">You opened evidence for this note. This review counts as supported practice.</p>}
         <Assessment
           later
           consulted={consulted}
@@ -529,7 +536,6 @@ function Notebook({
         <p className="info">
           Try the review before looking at older explanations or exporting
           notes. This is practice.{" "}
-          {consulted && "Earlier evidence opened this session."}
         </p>
       )}
       {notes.map((e) => (
@@ -539,7 +545,7 @@ function Notebook({
             <button
               className="secondary"
               onClick={() => {
-                markConsulted();
+                markConsulted(e);
                 exportNote(e);
               }}
             >
@@ -552,6 +558,7 @@ function Notebook({
               <span>
                 <Clock3 /> Review{" "}
                 {!isDue(e.id, now) ? "opens " + date(e.id + delay) : "ready"}
+                {e.consultedAt && " · Earlier evidence opened for this note. Supported practice."}
               </span>
               {isDue(e.id, now) && (
                 <button className="primary" onClick={() => rev(e.id)}>
@@ -566,7 +573,7 @@ function Notebook({
             </button>
           )}
           <details key={due ? "source-due" : "source-normal"}>
-            <summary onClick={e=>{if(!e.currentTarget.closest("details")?.open)markConsulted();}}>
+            <summary onClick={event=>{if(!event.currentTarget.closest("details")?.open)markConsulted(e);}}>
               Source and revised explanation
             </summary>
             {e.source.citation && <small>{e.source.citation.title} · p. {e.source.citation.page}</small>}
@@ -580,7 +587,7 @@ function Notebook({
           </details>
           {e.transfer && (
             <details key={due ? "due" : "normal"}>
-              <summary onClick={e=>{if(!e.currentTarget.closest("details")?.open)markConsulted();}}>
+              <summary onClick={event=>{if(!event.currentTarget.closest("details")?.open)markConsulted(e);}}>
                 Earlier inventory feedback
               </summary>
               <Outcome t={e.transfer} />
@@ -589,11 +596,11 @@ function Notebook({
           {e.review && (
             <>
               <details key={due ? "due" : "normal"}>
-                <summary onClick={e=>{if(!e.currentTarget.closest("details")?.open)markConsulted();}}>
+                <summary onClick={event=>{if(!event.currentTarget.closest("details")?.open)markConsulted(e);}}>
                   Delayed review feedback
                 </summary>
                 {e.review.consulted && (
-                  <p>Earlier evidence was opened in this notebook session.</p>
+                  <p>Earlier evidence was opened before this review.</p>
                 )}
                 <Outcome t={e.review} />
               </details>
@@ -1234,6 +1241,12 @@ function App() {
   }, []);
   return account ? <Workspace s={account} /> : <main>Opening Exception…</main>;
 }
+function decodeActivity(raw:string|null):Activity {
+  const data=JSON.parse(raw??"null");
+  if(data===null) return empty;
+  if(!Array.isArray(data.days) || !data.results) throw Error("Invalid activity");
+  return data;
+}
 function Workspace({ s }: { s: Session }) {
   const base = s.scope + ".exception3.";
   const learning=useLearning(base);
@@ -1249,36 +1262,11 @@ function Workspace({ s }: { s: Session }) {
       return false;
     }
   });
-  const [notes, set] = use<Entry[]>(() => {
-    try {
-      const a = JSON.parse(localStorage.getItem(key) || "[]");
-      return Array.isArray(a)
-        ? a.filter((v) => v?.source && Array.isArray(v.attempts))
-        : [];
-    } catch {
-      return [];
-    }
-  });
+  const {notes,put,consultNote,clearNotes,persistTemporary,importNotes,failed:notesFailed}=useNotebook(key,mode);
   const [message, say] = use("");
-  function put(e: Entry) {
-    const n = [e, ...notes.filter((x) => x.id !== e.id)];
-    set(n);
-    if (mode)
-      try {
-        localStorage.setItem(key, JSON.stringify(n));
-      } catch {
-        toggle(false);
-        say("Storage unavailable. Export your note before you leave.");
-      }
-  }
   function clear() {
-    set([]);
+    clearNotes();
     bump((v) => v + 1);
-    try {
-      localStorage.removeItem(key);
-    } catch {
-      say("Storage is blocked in this browser.");
-    }
   }
   const [profile, update] = use<Profile | null>(s.profile),
     [editing, edit] = use(false),
@@ -1290,7 +1278,7 @@ function Workspace({ s }: { s: Session }) {
     dismiss(false);
     write(base + "seen", true);
   }
-  const [activity, log] = use(() => read(base + "practice", empty));
+  const [activity,log,activityFailed]=useDeviceState(base+"practice",decodeActivity,empty);
   const [materials, store] = use<Material[]>(() =>
     read(base + "materials", []),
   );
@@ -1330,12 +1318,14 @@ function Workspace({ s }: { s: Session }) {
   }
   useEffect(() => {
     function record(e: Event) {
-      const { topic, correct, video, skill } = (e as CustomEvent).detail;
+      const { topic, correct, video, skill, at } = (e as CustomEvent).detail;
+      const submitted=new Date(at??Date.now());
       log((a) =>
         practice(
           a,
           video ? "video-" + topic : skill ? topic + "/" + skill : topic,
           correct,
+          submitted,
         ),
       );
     }
@@ -1346,11 +1336,7 @@ function Workspace({ s }: { s: Session }) {
       window.removeEventListener("practice", record);
       window.removeEventListener("sources", showSources);
     };
-  }, []);
-  useEffect(() => {
-    if (activity.days.length && !write(base + "practice", activity))
-      say("Practice is only available for this session.");
-  }, [activity]);
+  }, [log]);
   async function changeProfile(next: Profile | null) {
     if (s.signedIn) await request("me", next ? "PUT" : "DELETE", next);
     else if (!write("guest.profile", next)) throw Error();
@@ -1434,6 +1420,8 @@ function Workspace({ s }: { s: Session }) {
         )}
         {message && <p className="alert">{message}</p>}
         {learning.warning && <p role="alert" className="alert">{learning.warning}</p>}
+          {notesFailed && <p role="alert" className="alert">SQL note storage unavailable. Changes apply only in this tab. Export your work before leaving.</p>}
+          {activityFailed && <p role="alert" className="alert">Practice is only available for this session.</p>}
         {page < 2 && (
           <button className="return" onClick={() => nav(prev)}>
             Back to{" "}
@@ -1529,7 +1517,7 @@ function Workspace({ s }: { s: Session }) {
           />
         </div>
         <div hidden={page !== 1}>
-          <SearchLab />
+          <SearchLab hintKey={base+"searchHints"}/>
         </div>
         <div hidden={![3, 4, 5].includes(page)}>
           <MissingCodes />
@@ -1546,8 +1534,7 @@ function Workspace({ s }: { s: Session }) {
                   const old = read<Entry[]>("exception.evidence.v2", []).filter(
                     (e) => e?.source && Array.isArray(e.attempts),
                   );
-                  set(old);
-                  if (mode) write(key, old);
+                  importNotes(old);
                 }}
               >
                 Import my 2.0 notes
@@ -1558,20 +1545,11 @@ function Workspace({ s }: { s: Session }) {
           <Notebook
             notes={notes}
             put={put}
+            consultNote={consultNote}
             clear={clear}
             mode={mode}
             toggle={() => {
-              if (!mode) {
-                try {
-                  localStorage.setItem(key, JSON.stringify(notes));
-                  say("");
-                } catch {
-                  say(
-                    "Storage unavailable. Keep this tab open or export your work.",
-                  );
-                  return;
-                }
-              }
+              if (!mode) persistTemporary();
               try {
                 localStorage.setItem(key + ".mode", mode ? "off" : "on");
               } catch {}
@@ -1594,9 +1572,8 @@ function Workspace({ s }: { s: Session }) {
       {showStreak && (
         <Dialog title={n + " day practice streak"} close={() => showLog(false)}>
           <p>
-            Answer a quick test question, a video check or a lab assessment to
-            count a practice day. Mistakes count too. Opening the app alone
-            never adds a day.
+            Submit a prediction, quiz answer, video check or follow-up to count a practice day.
+            Mistakes count too. Each day counts once. Opening the app alone never adds a day.
           </p>
           <p>
             {activity.days.includes(today)

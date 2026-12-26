@@ -138,7 +138,7 @@ function Investigation() {
               const value = Number(new FormData(event.currentTarget).get("missing"));
               learning?.record("sql/missing-codes","Missing Codes",value===task.total-task.recorded,parcelConfidence);
               setResult(value);
-              window.dispatchEvent(new CustomEvent("practice", {detail: {
+              if(!learning) window.dispatchEvent(new CustomEvent("practice", {detail: {
                 topic: "sql", skill: "missing-codes", correct: value === task.total - task.recorded,
               }}));
             }}>
