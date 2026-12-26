@@ -1,58 +1,57 @@
-# Exception 3.0 · Local demo
+# Exception 3.0 · Study build
 
-With Node.js 24, run `node demo.mjs` here and open http://127.0.0.1:5190/ in a browser. This serves the included build locally. No package installation, login or API key is needed for this demo. Use Ctrl+C to stop. If the port is occupied, use `node demo.mjs 5191` and open the printed URL. Stay on the same port to see your saved local data.
+Exception helps a learner test a rule on examples that separate competing explanations. Quick Exam and Effective Learner share the SQL and binary search labs. **Revisit this idea** carries missed predictions, requests for help and bookmarks across sessions.
 
-Read [the current project review](docs/Project-review.md) for the 90-test result, the new optional investigation and release limits. The earlier [judge review](docs/Judge-review.md) and verification notes describe previous builds.
+## Start on Windows
 
-A ConstructEd 2026 learning lab. A student tests which assumptions are needed to make a rule hold, then records a better explanation.
+Extract the archive. Open PowerShell in the folder containing this README. With Node.js 24 installed, run
 
-## Run it
+```powershell
+node demo.mjs
+```
 
-Use Node.js 22.12+ (tested with 24) and npm. In the project folder run the following commands.
+Open [the local demo](http://127.0.0.1:5190/). The compiled app uses this browser for storage. It works without npm installation, a login, a database or a model key. External video links need internet. Press Ctrl+C to stop. If the port is busy, run `node demo.mjs 5191` and use the printed address. Stay on the same host and port to see the same saved work. Opening index.html directly can prevent SQLite from loading.
 
-```sh
+## Try the new features
+
+- In **Start revision**, select **Confident** before deliberately missing the DISTINCT question. Make two rules disagree, then open **Revisit this idea**. Choose **Show a hint** and compare the result with a fresh attempt without help. The [five-minute walkthrough](docs/Project-review.md) includes example answers, expected states and test results.
+- Pick **Guessing**, **Unsure**, **Confident**, **Skip** or leave it blank. Confidence never changes the grade. Review the last 40 attempts per skill in **Notebook → Attempt history and privacy**. You can clear confidence separately from answers and dates.
+- In **Plan my study**, open **Adjust dates or reschedule a missed day**. Set an exam date, change one day's minutes or move its activity forward. Adjust the plan length if any work falls outside it.
+- In **Binary search**, use [1, 9, 3, 5]. Compare a hit for 9 with a miss for 3. Complete the explanation and save both traces in Notebook.
+- In **Sources**, add fictional text such as “A table contains 7, 7 and 9. COUNT(marks) returns 3.” Search for COUNT, open the reference and choose **Test this example in SQL**. Confirm the parsed table first. The lab only executes fixed queries.
+- In **SQL lab**, predict 3, 3, 3 on the initial table. Change the second mark to 82 for a duplicate and predict 3, 3, 2. In the missing-value challenge use one NULL with all other values unique and predict 3, 2, 2. Explain the difference, save the note and try the inventory task.
+- In **The Missing Codes**, compare two logs with four distinct codes and different missing totals. Try setting Job 5 to zero. COUNT(code) counts recorded codes, including zero and repeats.
+
+## Storage and scope
+
+A follow-up becomes due 48 hours after a fresh independent success. The SQL attendance review becomes due 48 hours after saving the note. The learner returns in the same browser. Device time determines availability. The app cannot verify outside help.
+
+Profile, sources, practice, scheduling, confidence, follow-ups and saved evidence stay on the local browser in demo mode. On a configured hosted deployment only the profile, including its optional syllabus, follows the authenticated account. SQL note saving has its own switch. Clearing SQL notes leaves separate search traces and follow-ups intact. Delete each record using its controls or clear site data to remove all local work. Previously downloaded exports remain on disk. Use fictional inputs on shared devices.
+
+Sources supports selectable text in PDFs up to 60 pages, TXT, Markdown and pasted material. File limits are 10 MiB and 300,000 extracted characters. Scans require manual transcription. Quick Exam recognizes four patterns in selected papers and labels its fallback examples. It does not predict exams. Hints are authored and grading is deterministic. There is no general-purpose conversational tutor or cloud notebook sync.
+
+## Development and verification
+
+In PowerShell with Node 24 and npm, run the following commands from this folder. Installation needs access to the npm registry. The independent reference script uses Python 3.
+
+```powershell
 npm ci
 npm test
 npm run build
 node worker/check-build.mjs
+node worker/check-demo.mjs
+python docs/verify_examples.py
 npm run dev
 ```
 
-Open the address Vite prints. To check a production build, run `npm run build` then `npx vite preview`. The local preview uses a browser-only profile. The build produces a static client in build-client and a self-contained Worker in dist/server/index.js. Opening the HTML by double-clicking can prevent the WebAssembly module from loading. No API keys or cloud database are needed.
+Vite prints the development URL. The build checks TypeScript and generates build-client plus dist/server/index.js. The ZIP includes the compiled client. Rebuild to generate the Worker, then restart the launcher after changing code.
 
-## Walkthrough
+## Optional ranking and hosting
 
-Open **The Missing Codes** below the labs on Study or below either study mode. Choose a response, check the initial log, set Job 5 to 0 and run the check again. Both logs have four distinct codes, yet they disagree about the number missing. Select COUNT(code), solve the parcel question and download the local practice record. This activity keeps its in-progress inputs in memory. The last parcel result counts toward SQL practice. Its optional confidence response is confined to this exercise and its export.
+Local ranking is disabled by default. For a private test with fictional excerpts only, configure GEMINI_API_KEY in the server process environment and run `node demo.mjs --rank`. GEMINI_MODEL can override the default model. The launcher binds to 127.0.0.1, checks origin and caps ranking at ten requests per minute. Keep the key out of source files and browser configuration. Provider use may incur charges.
 
-1. In SQL lab, predict 3, 3, 3 for the initial table and run the queries. Choose your interpretation, then start the challenges.
-2. Edit the second mark to 82. Predict 3, 3, 2. A repeated mark counts twice as rows but once as a distinct mark.
-3. Start the next challenge and toggle NULL on the second row. Predict 3, 2, 2. The missing mark still occupies a row.
-4. Explain the two cases. Save the note and try the inventory exercise. Return to My notebook after 48 hours in the same browser for an attendance review.
-5. In Binary search, choose 9, predict Found and complete the trace. Then choose 3 and predict Missed. Compare with linear search and explain why ordering matters.
+In Sources, opt in for one search, inspect the candidate excerpts and remove any private material. The send button shares the question and up to eight selected excerpts with Google. A valid reply selects at most three existing passages. Invalid results or outages return local matches. Provider tests used simulated replies. Keep hosted ranking disabled until a live test and data review have passed.
 
-Use Change source to paste a narrow example such as “A table contains 7, 7 and 9. COUNT(marks) returns 3.” The reader accepts up to 100 integer or NULL entries with one supported COUNT expression and maps the column to marks. Confirm the parsed values. Text extraction is deliberately limited. The app does not execute the pasted passage. It uses fixed queries, even if the passage reports an incorrect answer.
+For hosted profiles, apply drizzle/0001_profiles.sql to the D1 binding DB. The Worker expects a trusted authentication gateway that strips client identity headers and supplies oai-authenticated-user-id. Do not expose that Worker directly. Verify two separate accounts, deletion, sign-out and recovery before release.
 
-## What is verified
-
-- src/engine.ts uses SQLite via sql.js for three unfiltered counts. The two challenges check the structure of the student's examples. Incorrect predictions get feedback. A valid isolated example can progress even when its prediction was wrong.
-- src/model.ts defines evidence and the due-time check. src/main.tsx runs the SQL lesson, self-review, application task and notebook. Text explanations are saved for human review.
-- src/searchLogic.ts and src/SearchLab.tsx implement separate binary and linear traces. This activity is independent of SQL notebook scoring.
-- tests contains Vitest checks including generated data, parsing, two-condition isolation, binary search and review time. Passing them cannot demonstrate educational benefit.
-
-## Storage and pilot
-
-Use fictional data. Notes and source excerpts use localStorage on this browser. On the hosted site, the optional profile is saved in D1 after ChatGPT sign-in. Papers, SQL notes, streak history and daily plan adjustments stay on this device. Change the profile to sync new default times. Delete profile removes only the profile. Clear site data on a shared device after exporting any work you need. Unfinished lab edits disappear on reload. Export saved evidence as plain text. Disable device saving in My notebook for session-only practice. Enabling it again stores current notes. Clear notebook removes saved work on this device.
-
-The pilot facilitator can use docs/pilot-guide.md, docs/participant-sheets.md and a private copy of docs/pilot-log.csv. Do not commit participant results or send materials to volunteers without authorization. The draft in docs/devpost.md contains a separate recording guide. No learner study has been completed.
-
-## Scope
-
-Quick Exam matches four topic patterns in selected papers and uses generated variations. With no selected paper, it labels its sample set as fictional. Effective Learner adapts a rolling schedule using the latest lab or quiz result by topic. It offers two curated CS50 resources with follow-up recall. It has no general-purpose AI tutor, automatic syllabus coverage or exam forecasts.
-
-Sources accepts text PDFs up to 60 pages, TXT, Markdown and pasted text. Each file is limited to 10 MB and 300,000 extracted characters. Check the text before adding it. Scans require manual transcription. Local keyword search highlights exact extracted text. A PDF page can differ from the printed page number. Storage depends on the browser quota.
-
-## Hosted runtime
-
-The Worker requires a trusted authentication gateway that removes spoofed identity headers and supplies the authenticated user ID in oai-authenticated-user-id. Do not expose the Worker directly without that gateway. Bind D1 as DB and apply drizzle/0001_profiles.sql before serving. The optional server secret GEMINI_API_KEY enables per-query passage ranking. GEMINI_MODEL overrides the model. Never place credentials in browser configuration. The request sends a question and up to eight candidate excerpts to the provider. Invalid responses fall back to keyword matching. Neither a model nor a key is needed for grading. No direct Google Notebook account connection is present.
-
-See docs/alignment.md and docs/verification.md for the scope and test record. The 2.0 sprint checklist is historical. AI coding assistance and subagents contributed to implementation and documentation.
+See the [release notes and walkthrough](docs/Project-review.md), [pilot guide](docs/pilot-guide.md) and [draft project write-up](docs/devpost.md). Earlier review documents describe older builds. No learner study has been completed.

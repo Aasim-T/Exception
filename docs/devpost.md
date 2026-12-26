@@ -14,6 +14,14 @@ That ambiguity prompted a second question. What should a student do next, whethe
 
 **Effective Learner** organizes practice into a daily schedule with breaks and videos selected for the topic. The activity streak records days of practice. Students can select notes, text PDFs and papers in Sources, search them and open numbered references to see the original passage. Students can use a lab to test a rule they have just studied.
 
+## What happens after a mistake?
+
+A student who confidently predicts three distinct values for [7, 8, 7] can compare two rules and construct an example that separates them. A missed answer, help or a bookmark places that concept in **Revisit this idea**. Guessing correctly carries no penalty. Students can skip the confidence question and remove saved choices later.
+
+The learner must predict a result and select the reasoning on a fresh problem without a recorded hint. That success schedules a different check 48 hours later. A second independent success resolves the follow-up. This clock runs separately from the SQL notebook review. The app cannot observe outside help.
+
+Students can move work off a missed day, set an exam date, adjust the time available on one day and see which activities still need room. They can also save paired binary search traces and bring a supported example from a cited passage into the SQL lab.
+
 ## What makes an example useful?
 
 In the SQL lab, learners predict three counts before running SQLite. A table containing both a repeated mark and a missing mark can give three different counts. That looks convincing, but it changes two conditions at once. We ask for two separate experiments.

@@ -1,3 +1,4 @@
+import { ConfidencePicker, useConfidence, useIdeas, NextIdea } from "./Revisit";
 import { useState } from "react";
 import { Download, Lightbulb, ScanSearch } from "lucide-react";
 import { runSQL, type Cell } from "./engine";
@@ -7,7 +8,7 @@ import "./missing.css";
 const codes = [0, 14, 23, 36, null];
 const claims = ["Yes, exactly two", "No, it must be fewer", "We need more evidence"];
 const measures = ["COUNT(*)", "COUNT(code)", "COUNT(DISTINCT code)"];
-const confidence = ["Skip", "Guessing", "Unsure", "Confident"];
+
 type Log = { rows: Cell[]; missing: number };
 
 function makeCase() {
@@ -18,7 +19,9 @@ function makeCase() {
 
 function Investigation() {
   const [choice, choose] = useState("");
-  const [certainty, rate] = useState("Skip");
+  const learning=useIdeas();
+  const [certainty,rate]=useConfidence();
+  const [parcelConfidence,rateParcel]=useConfidence();
   const [rows, edit] = useState<Cell[]>([0, 14, 23, 36, null, null]);
   const [logs, save] = useState<Log[]>([]);
   const [feedback, explain] = useState("");
@@ -55,7 +58,7 @@ function Investigation() {
   const record = [
     "Exception | The Missing Codes | Practice record",
     "Six jobs, four distinct codes. Must exactly two codes be missing?",
-    "First response: " + choice, "Confidence: " + certainty,
+    "First response: " + choice, "Confidence: " + (certainty || "Skipped"), "Parcel confidence: " + (parcelConfidence || "Skipped"),
     "Hint opened: " + (hint ? "yes" : "no"),
     ...logs.map(log => listing(log.rows) + " | missing: " + log.missing),
     "Measurement selected: " + measure,
@@ -70,13 +73,9 @@ function Investigation() {
       <p>A college lab logged six 3D print jobs with four distinct project codes. The assistant says exactly two jobs have no code. Does that follow?</p>
       {!choice ? (
         <>
-          <label>Confidence (optional){" "}
-            <select value={certainty} onChange={e => rate(e.target.value)}>
-              {confidence.map(c => <option key={c}>{c}</option>)}
-            </select>
-          </label>
+          <ConfidencePicker value={certainty} onChange={rate}/>
           <div className="mc-actions">
-            {claims.map(c => <button key={c} className="secondary" onClick={() => choose(c)}>{c}</button>)}
+            {claims.map(c => <button key={c} className="secondary" onClick={() => {learning?.record("sql/missing-codes","Missing Codes",c===claims[2],certainty);choose(c);}}>{c}</button>)}
           </div>
         </>
       ) : (
@@ -120,7 +119,7 @@ function Investigation() {
           <h3>Which extra measurement settles the question?</h3>
           <div className="mc-actions">
             {measures.map(m => <button key={m} className="secondary" aria-pressed={measure === m}
-              disabled={ready} onClick={() => select(m)}>{m}</button>)}
+              disabled={ready} onClick={() => {if(!measure)learning?.record("sql/missing-codes","Missing Codes",m===measures[1],"",hint);select(m);}}>{m}</button>)}
           </div>
           <p role="status">{!measure ? "" : ready
             ? "COUNT(code) counts every recorded code, including repeats. Subtract it from the total number of jobs."
@@ -132,10 +131,12 @@ function Investigation() {
         <>
           <h3>Try it on a parcel register</h3>
           <p>Of {task.total} parcels, {task.recorded} have a recorded locker number. There are {task.distinct} distinct locker numbers. How many parcels lack a locker number?</p>
+          {result===null && <ConfidencePicker value={parcelConfidence} onChange={rateParcel}/>}
           {result === null ? (
             <form className="mc-actions" onSubmit={event => {
               event.preventDefault();
               const value = Number(new FormData(event.currentTarget).get("missing"));
+              learning?.record("sql/missing-codes","Missing Codes",value===task.total-task.recorded,parcelConfidence);
               setResult(value);
               window.dispatchEvent(new CustomEvent("practice", {detail: {
                 topic: "sql", skill: "missing-codes", correct: value === task.total - task.recorded,
@@ -147,12 +148,14 @@ function Investigation() {
           ) : (
             <>
               <p role="status">{solved ? "Correct." : "You entered " + result + "."} Subtract the recorded entries, including repeated numbers. {task.total} − {task.recorded} = {task.total - task.recorded} missing.</p>
+              <NextIdea skill="sql/missing-codes" confidence={parcelConfidence} correct={solved}/>
               <div className="mc-actions">
                 <button className="secondary" onClick={() => {
                   let next = makeCase();
                   if (next.total === task.total && next.recorded === task.recorded && next.distinct === task.distinct)
                     next = { ...next, total: next.total + 1 };
                   setTask(next);
+                  rateParcel("");
                   setResult(null);
                 }}>Try another case</button>
                 <a download="exception-missing-codes.txt" href={"data:text/plain;charset=utf-8," + encodeURIComponent(record)}><Download size={17} /> Save practice record</a>

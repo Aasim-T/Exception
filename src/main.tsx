@@ -40,6 +40,7 @@ import {
   type Entry,
   type Attempt,
   type Source,
+  type Citation,
   type Test,
   labels,
   names,
@@ -48,6 +49,10 @@ import {
   exportNote,
   listing,
 } from "./model";
+import { ConfidencePicker, useConfidence, useIdeas, useLearning, LearningContext, RevisitPanel, FollowupDialog, NextIdea } from "./Revisit";
+import { stateOf, type Skill } from "./followups";
+const countSkills: Skill[] = ["sql/count","sql/null","sql/distinct"];
+import { SearchEvidenceContext, SearchEvidence, useSearchEvidence } from "./SearchEvidence";
 import SearchLab from "./SearchLab";
 import MissingCodes from "./MissingCodes";
 import Art from "./Art";
@@ -143,17 +148,20 @@ function Dialog({
   );
 }
 function SourceForm({
+  citation,
   change,
   close,
 }: {
+  citation?: Citation;
   change: (s: Source) => void;
   close: () => void;
 }) {
-  const [text, set] = use(""),
-    [tryIt, setTry] = use(false);
+  const [text, set] = use(citation?.text??""),
+    [tryIt, setTry] = use(!!citation);
   const parsed = parseSource(text);
   return (
     <Dialog title="Use a worked example" close={close}>
+      {citation && <p>{citation.title} · p. {citation.page}{text!==citation.text && " · Edited text will be saved without the original citation."}</p>}
       <p>
         Paste one list of whole numbers or NULL values and one COUNT expression.
         Columns are renamed to marks. Your passage stays in this browser.
@@ -195,7 +203,7 @@ function SourceForm({
         <button
           className="primary"
           onClick={() => {
-            "error" in parsed ? setTry(true) : change({ text, ...parsed });
+            "error" in parsed ? setTry(true) : change({ text, ...parsed, citation:text===citation?.text?citation:undefined });
           }}
         >
           Start example
@@ -242,11 +250,15 @@ function CountsForm({
 const validPred = (vs: string[]) => vs.every((v) => /^\d{1,3}$/.test(v));
 function Assessment({
   later,
+  consulted=false,
   save,
 }: {
   later: boolean;
+  consulted?: boolean;
   save: (t: Test) => void;
 }) {
+  const learning = useIdeas();
+  const [confidence,rate]=useConfidence();
   const values = later ? attendance : inventory;
   const options: Rule[] = later
     ? ["unique", "adjacent", "complete", "present"]
@@ -267,6 +279,8 @@ function Assessment({
     try {
       const expected = await runSQL(values);
       const answers = v.map(Number);
+      countSkills.forEach((k,i)=>learning?.record(k,"SQL notebook",answers[i]===expected[i],confidence,consulted));
+      learning?.record("sql/rule","SQL notebook",rule==="complete",confidence,consulted);
       save({ expected, answers, time: Date.now(), reason, rule, rows: values });
       window.dispatchEvent(
         new CustomEvent("practice", {
@@ -327,6 +341,7 @@ function Assessment({
           {error}
         </p>
       )}
+      <ConfidencePicker value={confidence} onChange={rate} disabled={busy}/>
       <button disabled={busy} className="primary" onClick={submit}>
         Check first attempt
       </button>
@@ -411,6 +426,7 @@ function Notebook({
   toggle: () => void;
   home: () => void;
 }) {
+  const learning=useIdeas();
   const [pending, resume] = use(0),
     [review, rev] = use(0),
     [confirm, ask] = use(false);
@@ -421,6 +437,7 @@ function Notebook({
   }, []);
   const due = notes.some((e) => !e.review && isDue(e.id, now));
   function markConsulted() {
+    learning?.consult("sql");
     if (due && !consulted) remember(true);
   }
   const [consulted, remember] = use(false);
@@ -449,6 +466,7 @@ function Notebook({
         </button>
         <Assessment
           later
+          consulted={consulted}
           save={(t) => {
             put({ ...active, review: { ...t, consulted } });
             rev(0);
@@ -468,23 +486,23 @@ function Notebook({
         Saved experiments and practice reviews. Return here 48 hours after
         saving a rule.
       </p>
+      <RevisitPanel full/>
+      <SearchEvidence/>
       <div className="between settings">
         <label>
-          <input type="checkbox" checked={mode} onChange={toggle} /> Save new
-          work on this device
+          <input type="checkbox" checked={mode} onChange={toggle} /> Save new SQL notes on this device
         </label>
         {!!notes.length && (
           <button className="textBtn" onClick={() => ask(true)}>
             <Trash2 />
-            Clear notebook
+            Clear SQL notes
           </button>
         )}
       </div>
       {confirm && (
         <Dialog title="Clear saved work?" close={() => ask(false)}>
           <p>
-            This removes all saved notes and reviews in this browser, including
-            your current SQL session.
+            This removes saved SQL notes and their reviews, including your current SQL session. Follow-ups and search experiments have separate controls.
           </p>
           <button
             className="primary"
@@ -493,14 +511,14 @@ function Notebook({
               ask(false);
             }}
           >
-            Clear all work
+            Clear SQL notes and reviews
           </button>
         </Dialog>
       )}
       {!notes.length && (
         <div className="card empty">
           <NotebookPen size={40} />
-          <h2>No saved experiments yet</h2>
+          <h2>No saved SQL experiments yet</h2>
           <p>
             Complete both SQL challenges and save your explanation to make your
             first note.
@@ -548,9 +566,10 @@ function Notebook({
             </button>
           )}
           <details key={due ? "source-due" : "source-normal"}>
-            <summary onClick={markConsulted}>
+            <summary onClick={e=>{if(!e.currentTarget.closest("details")?.open)markConsulted();}}>
               Source and revised explanation
             </summary>
+            {e.source.citation && <small>{e.source.citation.title} · p. {e.source.citation.page}</small>}
             <blockquote>{e.source.text}</blockquote>
             <SourceAudit text={e.source.text} actual={e.source.verifiedCount} />
             <p>First thought · {e.claim}</p>
@@ -561,7 +580,7 @@ function Notebook({
           </details>
           {e.transfer && (
             <details key={due ? "due" : "normal"}>
-              <summary onClick={markConsulted}>
+              <summary onClick={e=>{if(!e.currentTarget.closest("details")?.open)markConsulted();}}>
                 Earlier inventory feedback
               </summary>
               <Outcome t={e.transfer} />
@@ -570,7 +589,7 @@ function Notebook({
           {e.review && (
             <>
               <details key={due ? "due" : "normal"}>
-                <summary onClick={markConsulted}>
+                <summary onClick={e=>{if(!e.currentTarget.closest("details")?.open)markConsulted();}}>
                   Delayed review feedback
                 </summary>
                 {e.review.consulted && (
@@ -586,16 +605,21 @@ function Notebook({
   );
 }
 function Lab({
+  incoming, cancelImport,
   put,
   openNotes,
   mode,
   notes,
 }: {
+  incoming?: Citation;
+  cancelImport:()=>void;
   notes: Entry[];
   put: (e: Entry) => void;
   openNotes: () => void;
   mode: boolean;
 }) {
+  const learning=useIdeas();
+  const [confidence,rate]=useConfidence();
   const [source, setSource] = use<Source>(sample),
     [show, popup] = use(""),
     [phase, stage] = use(0);
@@ -621,8 +645,10 @@ function Lab({
   const [initial, audit] = use<number[]>([]);
   const [kept, remember] = use<Record<number, string>>({});
   const goal: Goal = phase === 2 ? "missing" : "duplicates";
+  const focusIndex = phase === 0 ? source.query : phase === 1 ? 2 : 1;
   const progress = Math.max(0, phase - (phase >= 2 ? 1 : 0));
   function reset(s: Source) {
+    rate("");
     setSource(s);
     stage(0);
     say("");
@@ -646,6 +672,7 @@ function Lab({
     window.scrollTo(0, 0);
   }
   function refresh() {
+    rate("");
     result(null);
     guess(["", "", ""]);
     err("");
@@ -694,6 +721,13 @@ function Lab({
         hint: hint > 0,
         time: Date.now(),
       };
+      // A repeated run of an unchanged table in the same challenge is a retry.
+      if (!log.some(p=>p.goal===a.goal && listing(p.rows)===listing(data))) {
+        countSkills.forEach((k,i)=>{
+          const supported = a.hint && focusIndex===i;
+          learning?.record(k,"SQL lab",a.predicted[i]===actual[i],confidence,supported);
+        });
+      }
       result(a);
       record([...log, a]);
     } catch {
@@ -943,6 +977,7 @@ function Lab({
               <>
                 <p>What will each query return for this table?</p>
                 <CountsForm values={pred} set={guess} disabled={busy} />
+                <ConfidencePicker value={confidence} onChange={rate} disabled={busy}/>
                 {error && (
                   <p role="alert" className="alert">
                     {error}
@@ -980,6 +1015,14 @@ function Lab({
                       </strong>
                     </div>
                   ))}
+                    {countSkills.map((k,i)=>{
+                      const correct=last.actual[i]===last.predicted[i];
+                      const helped=last.hint && i===focusIndex;
+                      const tentative=confidence==="Guessing" || confidence==="Unsure";
+                      if (correct && !helped && !(tentative && i===focusIndex)) return null;
+                      return <div key={k}><small>{labels[i]}</small>
+                        <NextIdea skill={k} correct={correct} confidence={confidence} helped={helped}/></div>;
+                    })}
                   {phase === 0 ? (
                     <>
                       <div className="info">
@@ -1165,6 +1208,7 @@ function Lab({
           </button>
         </Dialog>
       )}
+      {incoming && <SourceForm citation={incoming} close={cancelImport} change={s=>{cancelImport(); reset(s);}}/>}
       {show === "source" && (
         <SourceForm close={() => popup("")} change={reset} />
       )}
@@ -1192,6 +1236,8 @@ function App() {
 }
 function Workspace({ s }: { s: Session }) {
   const base = s.scope + ".exception3.";
+  const learning=useLearning(base);
+  const searchNotes=useSearchEvidence(base+"search-notes");
   const key = s.signedIn ? base + "notes" : "exception.evidence.v2";
   const [page, go] = use(3),
     [help, show] = use(false),
@@ -1253,6 +1299,7 @@ function Workspace({ s }: { s: Session }) {
   );
   const [syllabus, include] = use(true);
   const [prev, back] = use(3);
+  const [incoming,importPassage]=use<Citation>();
   const p = { ...(profile || blank), ...plan };
   const sources: Material[] = profile?.syllabus
     ? [
@@ -1268,7 +1315,11 @@ function Workspace({ s }: { s: Session }) {
     : materials;
   const today = localDay(),
     n = streak(activity);
-  const { weak, done } = planSignals(activity, today);
+  // A pending review is already scheduled. Reserve priority for practice and due checks.
+  const signals = planSignals(activity,today,Object.keys(learning.book.items));
+  const priority=learning.active.filter(x=>stateOf(x,learning.now)!=="scheduled");
+  const weak = [...new Set([...priority.map(x=>x.skill.split("/")[0]),...signals.weak])];
+  const done = signals.done.filter(k=>!weak.includes(k));
   function nav(i: number) {
     go(i);
     window.scrollTo(0, 0);
@@ -1311,7 +1362,8 @@ function Workspace({ s }: { s: Session }) {
     edit(false);
   }
   return (
-    <>
+    <LearningContext.Provider value={learning}>
+    <SearchEvidenceContext.Provider value={searchNotes}>
       <header>
         <div className="bar">
           <button className="logo" onClick={() => nav(3)}>
@@ -1381,6 +1433,7 @@ function Workspace({ s }: { s: Session }) {
           </p>
         )}
         {message && <p className="alert">{message}</p>}
+        {learning.warning && <p role="alert" className="alert">{learning.warning}</p>}
         {page < 2 && (
           <button className="return" onClick={() => nav(prev)}>
             Back to{" "}
@@ -1388,7 +1441,7 @@ function Workspace({ s }: { s: Session }) {
               ? "Quick Exam"
               : prev === 5
                 ? "Effective Learner"
-                : "study home"}
+                : prev===6 ? "Sources" : "study home"}
           </button>
         )}
         {page === 3 && welcome && (
@@ -1409,7 +1462,7 @@ function Workspace({ s }: { s: Session }) {
         {page === 3 && (
           <Home
             p={p}
-            go={nav}
+            go={(i)=>{back(3);nav(i);}}
             weak={weak}
             active={activity.days.includes(today)}
             due={
@@ -1417,6 +1470,7 @@ function Workspace({ s }: { s: Session }) {
             }
           />
         )}
+        {(page === 3 || page === 5) && <RevisitPanel/>}
         <div hidden={page !== 4}>
           <Quick
             papers={materials.filter((m) => m.active && m.kind === "Paper")}
@@ -1430,6 +1484,7 @@ function Workspace({ s }: { s: Session }) {
             )}
             <Plan
               key={JSON.stringify(profile)}
+              calendarKey={base+"calendar"}
               initialDays={p.days}
               initialMinutes={p.minutes}
               done={done}
@@ -1446,6 +1501,7 @@ function Workspace({ s }: { s: Session }) {
         {page === 6 && (
           <Sources
             list={sources}
+            testExample={passage=>{importPassage(passage);openLab("sql");}}
             ai={s.ai}
             exam={() => nav(4)}
             edit={() => edit(true)}
@@ -1463,6 +1519,8 @@ function Workspace({ s }: { s: Session }) {
         )}
         <div hidden={page !== 0}>
           <Lab
+            incoming={incoming}
+            cancelImport={()=>importPassage(undefined)}
             notes={notes}
             key={version}
             put={put}
@@ -1580,7 +1638,9 @@ function Workspace({ s }: { s: Session }) {
           </button>
         </Dialog>
       )}
-    </>
+      <FollowupDialog/>
+    </SearchEvidenceContext.Provider>
+    </LearningContext.Provider>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
