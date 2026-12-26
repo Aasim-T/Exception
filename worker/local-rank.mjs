@@ -1,4 +1,4 @@
-import { rank } from "./api.mjs";
+import { rank,tutor } from "./api.mjs";
 
 // Optional loopback demo only. Hosted requests still use the gateway in api.mjs.
 export function localRank(env) {
@@ -14,7 +14,7 @@ export function localRank(env) {
     if (req.url === "/api/me" && req.method === "GET") {
       return reply(200, {localDemo:true, ai:true});
     }
-    if (req.url !== "/api/rank" || req.method !== "POST") return reply(404);
+    if (!["/api/rank","/api/tutor"].includes(req.url) || req.method !== "POST") return reply(404);
     if (req.headers.origin !== "http://" + host) return reply(403);
     if (req.headers["content-type"]?.split(";")[0].trim() !== "application/json") return reply(415);
     const now = Date.now();
@@ -36,7 +36,7 @@ export function localRank(env) {
     if (calls.length >= 10) return reply(429);
     calls.push(Date.now());
     try {
-      const result = await rank(data, env);
+      const result = await (req.url==="/api/tutor"?tutor:rank)(data, env);
       return reply(result.status, await result.json());
     } catch {
       return reply(502);

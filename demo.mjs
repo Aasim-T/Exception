@@ -4,7 +4,7 @@ import { extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { localRank } from "./worker/local-rank.mjs";
 
-const requested = process.argv.includes("--rank");
+const requested = process.argv.includes("--rank") || process.argv.includes("--tutor");
 const ranking = requested && process.env.GEMINI_API_KEY ? localRank(process.env) : null;
 const port = process.argv.slice(2).find(arg => /^\d+$/.test(arg)) ?? "5190";
 
@@ -34,5 +34,5 @@ server.on("error", err => {
 });
 server.listen(Number(port), "127.0.0.1", () => {
   console.log("Open http://127.0.0.1:" + server.address().port + "/ in your browser. Press Ctrl+C to stop.");
-  if (requested) console.log(ranking ? "Optional Gemini excerpt ranking enabled." : "No server key configured. Search stays local.");
+  if (requested) console.log(ranking ? "Optional Gemini tutor and ranking enabled." : "No server key configured. Search stays local.");
 });
