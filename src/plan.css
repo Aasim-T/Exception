@@ -1,0 +1,330 @@
+.plan-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+.plan-hero,
+.plan-panel {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 18px;
+  padding: 26px;
+  min-width: 0;
+  box-shadow: 0 2px 5px #19245b04;
+}
+.plan-hero {
+  display: flex;
+  justify-content: space-between;
+  background: linear-gradient(111deg, #f0eeff, #e5dfff);
+  border-color: #ded8ff;
+  gap: 26px;
+  align-items: center;
+}
+.plan-hero p {
+  margin-top: 8px;
+  max-width: 440px;
+  color: #4d496d;
+}
+.plan-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.plan-settings label {
+  font-size: 0.89rem;
+  font-weight: 630;
+}
+.plan-settings input {
+  font: inherit;
+  margin-top: 5px;
+  display: block;
+  height: 44px;
+  width: 84px;
+  font-size: 1rem;
+  padding: 8px 10px;
+  background: white;
+  border: 1px solid #c9c5e3;
+  border-radius: 10px;
+}
+.plan-settings input[name="minutes"] {
+  width: 122px;
+}
+.plan-action {
+  background: var(--purple);
+  color: white;
+  padding: 10px 17px;
+  min-height: 44px;
+  border-radius: 11px;
+}
+.plan-action:hover {
+  color: white;
+  background: #4b2ebd;
+}
+.plan-layout {
+  display: grid;
+  gap: 22px;
+  grid-template-columns: minmax(0, 1.55fr) minmax(310px, 1fr);
+  align-items: start;
+}
+.plan-layout > * {
+  min-width: 0;
+}
+.plan-split,
+.plan-meter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.plan-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 5px 4px 10px;
+  margin: 12px -4px 14px;
+  scrollbar-width: thin;
+  scrollbar-color: #c9c3e9 transparent;
+}
+.plan-tabs button {
+  flex: 1 0 75px;
+  max-width: 106px;
+  display: grid;
+  gap: 2px;
+  font-size: 0.9rem;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  padding: 10px 4px;
+}
+.plan-tabs small {
+  font-weight: 500;
+  font-size: 0.82rem;
+}
+.plan-tabs button[aria-pressed="true"],
+.plan-options button[aria-pressed="true"] {
+  border-color: #9583ea;
+  background: var(--faint);
+  color: #4f31bc;
+}
+.plan-tabs [aria-pressed="true"] small {
+  color: #5843a4;
+}
+.plan-tabs button:hover,
+.plan-options button:not(:disabled):hover {
+  border-color: #9e8cf1;
+}
+.plan-tag {
+  color: #5836c9;
+  font-weight: 710;
+  font-size: 0.88rem;
+}
+.plan-panel h3 {
+  font-size: 1.46rem;
+  letter-spacing: -0.035em;
+}
+.plan-light,
+.plan-link {
+  font-size: 0.9rem;
+  color: var(--purple);
+  min-height: 38px;
+}
+.plan-light {
+  padding: 8px 12px;
+  background: var(--faint);
+  border-radius: 10px;
+}
+.plan-light:hover {
+  background: #e6e0fe;
+}
+.plan-meter {
+  justify-content: flex-start;
+  color: var(--sub);
+  font-size: 0.9rem;
+  margin-top: 10px;
+}
+.plan-steps {
+  padding: 0;
+  list-style: none;
+  margin: 18px 0 0;
+}
+.plan-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 16px 0;
+  border-top: 1px solid #eaecf3;
+}
+.plan-steps li > div {
+  flex: 1;
+  min-width: 0;
+}
+.plan-steps p {
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+.plan-steps small {
+  font-weight: 620;
+}
+.plan-square {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  color: var(--purple);
+  background: var(--faint);
+  flex-shrink: 0;
+}
+.plan-square svg {
+  width: 19px;
+}
+.plan-pause .plan-square {
+  color: #086657;
+  background: #d9f7ef;
+}
+.plan-pause strong {
+  color: #136857;
+}
+.plan-go {
+  width: 100%;
+  margin-top: 5px;
+}
+.plan-foot {
+  display: block;
+  margin-top: 12px;
+}
+.plan-layout aside {
+  display: grid;
+  gap: 18px;
+}
+.plan-tutor {
+  background: linear-gradient(140deg, #fff, #f4f1ff);
+  border-color: #dfdafa;
+}
+.plan-tutor p {
+  color: #414262;
+  margin-top: 12px;
+}
+.plan-resources a {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: #4733a1;
+  text-decoration: none;
+  font-weight: 680;
+  padding: 13px;
+  border-radius: 13px;
+  background: #f5f4fc;
+  margin: 16px 0;
+}
+.plan-resources a:focus-visible {
+  outline: 3px solid #937cff;
+  outline-offset: 3px;
+}
+.plan-resources a:hover {
+  background: #edebfd;
+}
+.plan-resources a > svg {
+  margin-left: auto;
+}
+.plan-resources a .plan-square {
+  background: var(--purple);
+  color: white;
+}
+.plan-resources small {
+  display: block;
+  font-weight: 510;
+  margin-top: 3px;
+}
+.plan-resources p {
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.plan-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+}
+.plan-options button {
+  min-height: 40px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  flex: 1 0 auto;
+}
+.plan-options button[aria-pressed="true"]:disabled {
+  opacity: 1;
+  border-color: #77c6b5;
+  background: #e7fbf6;
+  color: #046e5d;
+}
+.plan-resources .plan-hint,
+.plan-resources .plan-success {
+  display: flex;
+  gap: 7px;
+  margin-top: 16px;
+  color: #82440d;
+  font-size: 0.94rem;
+}
+.plan-resources .plan-success {
+  color: #136857;
+}
+.plan-resources p svg {
+  margin-top: 2px;
+}
+@media (max-width: 895px) {
+  .plan-hero {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 17px;
+  }
+  .plan-hero p {
+    max-width: none;
+  }
+  .plan-panel,
+  .plan-hero {
+    padding: 19px;
+  }
+  .plan-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .plan-main {
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plan-layout aside {
+    grid-row: 1;
+    display: contents;
+  }
+  .plan-tutor {
+    grid-row: 1;
+  }
+}
+@media (max-width: 490px) {
+  .plan-panel,
+  .plan-hero {
+    padding: 16px;
+  }
+  .plan-settings,
+  .plan-settings .plan-action,
+  .plan-settings input[name] {
+    width: 100%;
+  }
+  .plan-settings label {
+    flex: 1;
+  }
+  .plan-steps li {
+    gap: 10px;
+  }
+  .plan-meter {
+    gap: 5px;
+    font-size: 0.85rem;
+  }
+  .plan-steps .plan-square {
+    width: 31px;
+    height: 31px;
+  }
+}
