@@ -20,6 +20,20 @@ const scheduled=check(running,1,start+10);
 const due=start+10+wait48;
 const resolved=check(act(scheduled,"start",due),2,due+5);
 
+it("snoozing cannot hide consultation after the deadline",()=>{
+  const hidden=act(scheduled,"snooze",due-5);
+  const consult=(at:number)=>reduceBook(hidden,{type:"consult",skill:k,at});
+  expect(consult(due-1).items[k]?.first).toEqual(scheduled.items[k]?.first);
+  const helped=reload(consult(due));
+  expect(stateOf(helped.items[k]!,due)).toBe("snoozed");
+  expect(helped.items[k]?.first).toBeUndefined();
+  const restored=act(helped,"resume",due+1);
+  expect(stateOf(restored.items[k]!,due+1)).toBe("practising");
+  const passed=check(act(restored,"start",due+2),2,due+3);
+  expect(passed.items[k]?.status).toBe("scheduled");
+  expect(dueAt(passed.items[k]!)).toBe(due+3+wait48);
+});
+
 it("opening evidence only resets an active case or a due review for the relevant skill",()=>{
   const consult=(book:Book,at:number,skill:Skill=k)=>reduceBook(book,{type:"consult",skill,at});
   expect(consult(scheduled,due-1).items[k]).toEqual(scheduled.items[k]);

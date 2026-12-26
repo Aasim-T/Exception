@@ -123,8 +123,11 @@ export function reduceBook(book: Book, action: Action): Book {
     else items[key] = {...old, snooze:undefined};
   } else if (old) {
     if (action.type === "consult") {
-      if (stateOf(old,action.at)==="due" || old.current) {
-        items[key]={...practise(old),reason:"help",current:old.current?{...old.current,helped:true}:undefined};
+      const deadline=dueAt(old);
+      // Snoozing only hides the reminder. It cannot change the evidence required.
+      if ((old.status==="scheduled" && deadline!==undefined && action.at>=deadline) || old.current) {
+        items[key]={...practise(old),reason:"help",snooze:old.snooze,
+          current:old.current?{...old.current,helped:true}:undefined};
       }
     } else if (action.type === "dismiss") {
       items[key] = {...practise(old), current:undefined, status:"dismissed"};

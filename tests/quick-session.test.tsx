@@ -40,6 +40,45 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it("hides the correct choice after a confident miss until explicit reveal",()=>{
+  const {render,host,root,click}=setup();
+  vi.spyOn(Math,"random").mockReturnValue(0);
+  try {
+    render([{id:"bs",title:"Binary",text:"Trace binary search."}]);
+    click("Confident");
+    click("Found later");
+    expect(host.querySelector(".quick-correct")).toBeNull();
+    expect(host.querySelector(".quick-feedback")!.textContent).not.toContain("Correct answer");
+    expect(host.querySelector(".quick-feedback")!.textContent).not.toContain("Values checked");
+    click("Reveal answer");
+    expect(host.querySelector(".quick-correct")!.textContent).toBe("Missed");
+    expect(host.querySelector(".quick-feedback")!.textContent).toContain("Values checked");
+  } finally {
+    vi.restoreAllMocks();
+    act(()=>root.unmount());
+  }
+});
+
+it("a distinguishing comparison reveals a confident SQL miss without changing the score",()=>{
+  const {render,host,root,click,field}=setup();
+  render([{id:"only",title:"Row count",text:"Explain SQL COUNT(*)."}]);
+  click("Confident");
+  act(()=>{
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(field(),"99");
+    field().dispatchEvent(new Event("input",{bubbles:true}));
+  });
+  click("Check prediction");
+  click("Compare rules");
+  expect(host.querySelector(".quick-feedback")!.textContent).not.toContain("Correct answer");
+  const end=host.querySelector<HTMLSelectElement>(".contrast select")!;
+  act(()=>{end.value="NULL";end.dispatchEvent(new Event("change",{bubbles:true}));});
+  click("Compare rules");
+  expect(host.querySelector(".quick-feedback")!.textContent).toContain("Correct answer");
+  click("See results");
+  expect(host.querySelector(".quick-score")!.textContent).toContain("0 / 1");
+  act(()=>root.unmount());
+});
+
 it("starts a new quiz when a paper is removed even if COUNT is still the only topic", () => {
   const { render, field, host, root } = setup();
   render([a]);

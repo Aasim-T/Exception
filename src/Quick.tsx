@@ -1,5 +1,6 @@
 import { ConfidencePicker, useConfidence, useIdeas, NextIdea } from "./Revisit";
 import type { Skill } from "./followups";
+import { Contrast } from "./Contrast";
 import { useMemo, useState } from "react";
 import {
   AlarmClock,
@@ -32,6 +33,7 @@ function Questions({ plan, openLab }: { plan: Plan; openLab: OpenLab }) {
   const [rotation, setRotation] = useState(() => Math.floor(Math.random() * 3));
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<string[]>([]);
+  const [hiddenAnswer,hideAnswer]=useState(false);
   const finished = index === plan.length;
   const drills = plan.map((unit) => makeDrill(unit.id, round));
   const item = drills[index];
@@ -40,6 +42,7 @@ function Questions({ plan, openLab }: { plan: Plan; openLab: OpenLab }) {
   const revisit = plan.filter((_, i) => drills[i].answer !== answers[i]);
   function answer(choice: string) {
     if (selected !== undefined) return;
+    hideAnswer(confidence==="Confident" && item.answer!==choice);
     learning?.record((item.topic+"/"+item.id) as Skill,"Quick Exam",item.answer===choice,confidence);
     setAnswers([...answers, choice]);
     window.dispatchEvent(
@@ -172,7 +175,7 @@ function Questions({ plan, openLab }: { plan: Plan; openLab: OpenLab }) {
                 aria-pressed={selected === c}
                 disabled={selected !== undefined}
                 className={
-                  selected === undefined
+                  selected === undefined || hiddenAnswer
                     ? ""
                     : c === item.answer
                       ? "quick-correct"
@@ -189,7 +192,12 @@ function Questions({ plan, openLab }: { plan: Plan; openLab: OpenLab }) {
       )}
       {selected !== undefined && (
         <>
-          <div className="quick-feedback" role="status">
+          {selected!==item.answer && confidence==="Confident" &&
+            <Contrast key={index} skill={(item.topic+"/"+item.id) as Skill} onDistinguish={()=>hideAnswer(false)}/>}
+          {hiddenAnswer ? <div className="quick-feedback" role="status">
+            <p>That prediction didn’t match. Find an example where the rules disagree or reveal the answer when you’re ready.</p>
+            <button type="button" className="secondary" onClick={()=>hideAnswer(false)}>Reveal answer</button>
+          </div> : <div className="quick-feedback" role="status">
             <b>
               {selected === item.answer
                 ? "Correct."
@@ -199,16 +207,15 @@ function Questions({ plan, openLab }: { plan: Plan; openLab: OpenLab }) {
                   item.answer +
                   "."}
             </b>{" "}
-            {selected!==item.answer && confidence==="Confident" ?
-              <details><summary>Compare the rules before reading the solution</summary>{item.feedback}</details>
-              : item.feedback}
-          </div>
-          <NextIdea skill={(item.topic+"/"+item.id) as Skill} correct={selected===item.answer} confidence={confidence}/>
+            {item.feedback}
+          </div>}
+          <NextIdea compare={false} skill={(item.topic+"/"+item.id) as Skill} correct={selected===item.answer} confidence={confidence}/>
           <button
             type="button"
             className="quick-action"
             onClick={() => {
               rate("");
+              hideAnswer(false);
               setGuess("");
               setIndex((i) => i + 1);
             }}
