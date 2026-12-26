@@ -1,0 +1,33 @@
+.mc-panel {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px 22px;
+  margin: 20px 0;
+}
+.mc-panel summary { font-size: 1.12rem; }
+.mc-panel summary span { font-weight: 500; font-size: .94rem; color: var(--sub); margin-left: 10px; }
+.mc-body { border-top: 1px solid var(--line); margin: 16px 0; padding-top: 18px; display: grid; gap: 14px; }
+.mc-body p { max-width: 74ch; }
+.mc-body label { font-weight: 600; }
+.mc-actions, .mc-log { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.mc-actions a { font-weight: 650; color: var(--purple); }
+.mc-actions [aria-pressed=true] { color: white; background: var(--purple); opacity: 1; }
+.mc-jobs { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); max-width: 720px; gap: 12px; }
+.mc-body select, .mc-body input {
+  background: white; font: inherit; color: inherit; border: 1px solid #9499b0;
+  padding: 8px; border-radius: 8px; min-height: 44px;
+}
+.mc-body input { width: 5rem; }
+.mc-jobs select { display: block; width: 100%; margin-top: 4px; }
+.mc-body select:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
+.mc-log { background: #e3f8ef; padding: 12px; border-radius: 10px; margin-bottom: 9px; }
+.mc-log code { font-size: 1rem; }
+@media (max-width: 740px) {
+  .mc-jobs { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .mc-panel summary span { display: block; margin: 4px 0 0; }
+}
+@media (max-width: 410px) {
+  .mc-jobs { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .mc-panel { padding: 16px; }
+}
