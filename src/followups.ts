@@ -21,6 +21,10 @@ export type Attempt = {
   source: Source;
   correct: boolean;
   confidence?: Confidence;
+  estimate?: number;
+  // Multi-part SQL questions share one attempt id and one confidence choice.
+  parts?: 3 | 4;
+  sharedHelp?: boolean;
   helped?: boolean;
   caseId?: number;
 };
@@ -70,7 +74,7 @@ export function reduceBook(book: Book, action: Action): Book {
   if (action.type === "forget-confidence") {
     const history = {...book.history};
     for (const k of skills) if (history[k])
-      history[k] = history[k]!.map(({confidence: _removed, ...rest}) => rest);
+      history[k] = history[k]!.map(({confidence: _removed, estimate: _estimate, ...rest}) => rest);
     return {...book, history};
   }
   const key = action.skill;
