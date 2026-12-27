@@ -495,7 +495,7 @@ function Notebook({
         Saved experiments and practice reviews. Return here 48 hours after
         saving a rule.
       </p>
-      {learning && <Calibration book={learning.book}/>}
+      {learning && <Calibration book={learning.book} now={learning.now} onPractice={learning.start}/>}
       <RevisitPanel full/>
       <SearchEvidence/>
       <div className="between settings">

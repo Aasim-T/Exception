@@ -18,7 +18,7 @@ Open [the local demo](http://127.0.0.1:5190/). The compiled app uses this browse
 
 Choose **Guessing**, **Unsure** or **Confident** before submitting an answer. You can optionally estimate the chance your whole answer is correct from 0% to 100% in five-point increments. **Skip** and an empty choice are always available. Changing the label clears its estimate.
 
-Open **Notebook → Confidence calibration**. Use **View results for** to switch between all six skills and an individual skill. Expand the estimate ranges to see where your predictions were high or low. Results never affect your grade or change the review schedule. Clear both labels and percentages in **Notebook → Attempt history and privacy → Clear confidence choices**.
+Open **Notebook → Confidence calibration**. Use **View results for** to switch between all six skills and an individual skill. Compare **All saved** with **Latest 10**. Expand **See estimates by range** to spot high and low estimates that cancel out in the average. For repeated confident misses, you can open an existing practice task or a due review directly. Viewing these results never changes a grade or review schedule. Clear both labels and percentages in **Notebook → Attempt history and privacy → Clear confidence choices**.
 
 See [how the comparison works](docs/Calibration.md) and the [ConstructEd project write-up](docs/ConstructEd-Writeup.md).
 

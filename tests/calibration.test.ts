@@ -1,8 +1,51 @@
 import {it,expect} from "vitest";
-import {calibration} from "../src/calibration";
+import {calibration,practiceTarget} from "../src/calibration";
 import {emptyBook,parseBook,reduceBook,type Attempt,type Book,type Skill} from "../src/followups";
 
 const key="sql/distinct";
+it("shows opposing range gaps even when the overall average is exact",()=>{
+  const b=book(...Array.from({length:10},(_,i)=>row(i,i%5<3,{estimate:i<5?30:90})));
+  const report=calibration(b);
+  expect(report.forecast?.gap).toBeCloseTo(0);
+  expect(report.mixed).toBe(true);
+  expect(report.rangeGap).toBeCloseTo(30);
+});
+it("weights each range by its sample size and ignores help and missing estimates",()=>{
+  const b=book(row(1,true,{estimate:0}),...Array.from({length:4},(_,i)=>row(i+2,i===0,{estimate:75})),
+    row(6,true,{estimate:100,helped:true}),row(7,false));
+  expect(calibration(b).rangeGap).toBeCloseTo(60);
+  expect(calibration(emptyBook).rangeGap).toBeNull();
+  expect(calibration(book(row(1,true,{estimate:100}))).rangeGap).toBe(0);
+});
+it("keeps fractional estimates in exactly one range",()=>{
+  const {bins}=calibration(book(...[49.9,74.5,89.9,100].map((estimate,i)=>row(i,true,{estimate}))));
+  expect(bins.map(b=>b.stats?.total)).toEqual([1,1,1,1]);
+});
+it("takes the most recent rated submissions after grouping and filtering",()=>{
+  const b=multi(3);
+  for(const a of Object.values(b.history)) a![0].at=50;
+  b.history[key]!.push(...Array.from({length:12},(_,i)=>row(i+2,i>=4)));
+  b.history[key]!.push(row(80,true,{confidence:"Skip"}),row(95,true,{helped:true}));
+  b.history["search/binary"]=[row(100,false)];
+  const filtered=calibration(b,key,"latest");
+  expect(filtered.overall).toMatchObject({total:9,right:8});
+  expect(filtered.helped.total).toBe(1);
+  expect(calibration(b,"all","latest").overall).toMatchObject({total:9,right:7});
+  expect(calibration(b).overall.total).toBe(14);
+});
+it("only links to available work, respecting snooze, dismissal and the review clock",()=>{
+  const open=reduceBook(emptyBook,{type:"bookmark",at:5,skill:key});
+  expect(practiceTarget(emptyBook,key,10)).toBeNull();
+  expect(practiceTarget(open,key,10)).toEqual({skill:key,review:false});
+  for(const type of ["dismiss","snooze","delete"] as const){
+    expect(practiceTarget(reduceBook(open,{type,skill:key,at:6}),key,10)).toBeNull();
+  }
+  const scheduled:Book={...open,items:{[key]:{...open.items[key]!,status:"scheduled",first:{at:10,caseId:1}}}};
+  expect(practiceTarget(scheduled,key,11)).toBeNull();
+  expect(practiceTarget(scheduled,key,10+48*3600000)).toEqual({skill:key,review:true});
+  const resolved:Book={...scheduled,items:{[key]:{...scheduled.items[key]!,status:"resolved"}}};
+  expect(practiceTarget(resolved,key,Infinity)).toBeNull();
+});
 function row(at:number,correct=true,extra:Partial<Attempt>={}):Attempt{
   return {id:"event"+at,source:"Quick Exam",correct,at,confidence:"Confident",...extra};
 }
