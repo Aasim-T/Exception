@@ -3,3 +3,7 @@ dist/
 *.log
 .env*
 build-client/
+coverage/
+.dev.vars*
+.wrangler/
+__pycache__/

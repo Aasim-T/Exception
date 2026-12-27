@@ -6,13 +6,20 @@ Exception helps a learner test a rule on examples that separate competing explan
 
 ## Start on Windows
 
-Extract the archive. Open PowerShell in the folder containing this README. With Node.js 24 installed, run
+Install Node.js 24 and open PowerShell in the cloned repository. Build the client once after cloning and repeat the build after source changes.
+
+```powershell
+npm ci
+npm run build
+```
+
+Run `npm test` to check the project. If you extracted a release archive that already includes `build-client`, you can skip the build. To start the app, run
 
 ```powershell
 node demo.mjs
 ```
 
-Open [the local demo](http://127.0.0.1:5190/). The compiled app uses this browser for storage. It works without npm installation, a login, a database or a model key. External video links need internet. Press Ctrl+C to stop. If the port is busy, run `node demo.mjs 5191` and use the printed address. Stay on the same host and port to see the same saved work. Opening index.html directly can prevent SQLite from loading.
+Open [the local demo](http://127.0.0.1:5190/). The compiled app uses this browser for storage. Once built, it works without a login, a database or a model key. External video links need internet. Press Ctrl+C to stop. If the port is busy, run `node demo.mjs 5191` and use the printed address. Stay on the same host and port to see the same saved work. Opening index.html directly can prevent SQLite from loading.
 
 ## Confidence calibration
 
@@ -79,3 +86,7 @@ In Sources, opt in for one search, inspect the candidate excerpts and remove any
 For hosted profiles, apply drizzle/0001_profiles.sql to the D1 binding DB. The Worker expects a trusted authentication gateway that strips client identity headers and supplies oai-authenticated-user-id. Do not expose that Worker directly. Verify two separate accounts, deletion, sign-out and recovery before release.
 
 See the [release notes and walkthrough](docs/Project-review.md), [pilot guide](docs/pilot-guide.md) and [draft project write-up](docs/devpost.md). Earlier review documents describe older builds. No learner study has been completed.
+
+## Repository history
+
+The first 27 commits import six saved project versions in order, from the original demo through Study, Fixed, Tutor, Calibration and Calibration Plus. Each commit identifies its source snapshot. Git author and committer dates form a reconstructed timeline across December 18, 26 and 27, 2026 (IST). The dates use the original archive, working files and build snapshots as reference points. Times within work sessions are approximate and preserve feature order. Each commit message records its actual import time on December 27. Changes within a snapshot are grouped by feature, so intermediate commits may depend on later files in the same snapshot. Use the latest commit for a complete build.
