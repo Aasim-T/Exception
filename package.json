@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node worker/pack.mjs",
+    "build:public": "tsc --noEmit && vite build --mode public-demo --outDir dist-public",
     "test": "vitest run"
   },
   "dependencies": {

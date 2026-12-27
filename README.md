@@ -4,6 +4,16 @@ This release addresses the eight [logic audit findings](docs/Logic-fixes.md). Cl
 
 Exception helps a learner test a rule on examples that separate competing explanations. Quick Exam and Effective Learner share the SQL and binary search labs. **Revisit this idea** carries missed predictions, requests for help and bookmarks across sessions.
 
+## Public demo
+
+[Open Exception 3.0](https://exception-3-0.vercel.app/) in a modern browser. Choose **Start revision** to try a prediction, then check **Notebook**. No account or API key is required.
+
+Each browser keeps its own profile, sources and progress for this site. The public URL and localhost have separate storage. Use fictional examples on shared devices. **Ask your sources** finds local evidence in the public demo. The optional Gemini integration is available separately through the local launcher.
+
+### Rebuild the public version
+
+With Node.js 24, run `npm ci` and `npm run build:public`. The public build writes only client files to `dist-public`. The repository's `vercel.json` selects this build and applies the browser security headers. The current Vercel deployment was published from the compiled assets. Future releases require a new deployment. Keep the authenticated Worker and its credentials separate.
+
 ## Start on Windows
 
 Install Node.js 24 and open PowerShell in the cloned repository. Build the client once after cloning and repeat the build after source changes.

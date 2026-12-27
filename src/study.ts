@@ -91,6 +91,10 @@ export async function request(path: string, method: string, data?: unknown) {
 }
 export async function session(): Promise<Session> {
   const base = { signedIn: false, scope: "guest", ai: false, profile: null };
+  // The public static build has no account server. Keep authenticated builds
+  // on their existing sign-in and error paths, including during outages.
+  if (import.meta.env.MODE === "public-demo")
+    return { ...base, profile: read("guest.profile", null) };
   try {
     const r = await fetch("/api/me", {
       cache: "no-store",

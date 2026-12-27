@@ -56,7 +56,10 @@ export default function Tutor({list,ai}:{list:Material[];ai:boolean}){
   }
   return <details className="pane tutor">
     <summary><MessageCircle size={20}/> Ask your sources</summary>
-    <p>{ai?"Gemini uses only the question and excerpts you approve.":"Local evidence mode. Start the demo with --tutor and a server key to enable Gemini."} This conversation stays on this page. Changing the source selection clears it.</p>
+    <p>{ai ? "Gemini uses only the question and excerpts you approve."
+      : import.meta.env.MODE === "public-demo"
+        ? "This demo finds matching passages in your browser. Gemini is off."
+        : "Local evidence mode. Start the demo with --tutor and a server key to enable Gemini."} This conversation stays on this page. Changing the source selection clears it.</p>
     {turns.map((turn,i)=><article key={i}>
       <h3>{turn.question}</h3><small>{turn.notice}</small>
       {turn.points.map((point,j)=><div key={j}><p>{point.point}</p>
