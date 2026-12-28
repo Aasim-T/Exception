@@ -95,9 +95,13 @@ export function parseSource(text: string): Parsed {
         "Include exactly one expression such as COUNT(*), COUNT(marks) or COUNT(DISTINCT marks).",
     };
   }
-  // NULL is a constant in these expressions. Mapping it to marks changes the result.
-  if (/^(?:distinct\s+)?null$/i.test(match[1])) {
-    return {error:"COUNT(NULL) counts a constant. Choose COUNT(*) or a column such as COUNT(marks) for this lab."};
+  // Only the supplied column can be mapped to marks. SQLite also accepts
+  // literals and hidden row identifiers here, with different counting rules.
+  const column = match[1].replace(/^distinct\s+/i, "");
+  if (/^(null|true|false|current_date|current_time|current_timestamp|rowid|oid|_rowid_)$/i.test(column)) {
+    return {
+      error: `${column} is a literal or row identifier in this lab. Choose COUNT(*) or a column such as COUNT(marks).`,
+    };
   }
   const query = match[1] === "*" ? 0 : match[2] ? 2 : 1;
   const body = text

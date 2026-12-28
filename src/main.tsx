@@ -1,4 +1,4 @@
-import { useState as use, useEffect, useRef, type ReactNode } from "react";
+import { useState as use, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
   BookOpen,
@@ -91,6 +91,8 @@ import {
   blank,
   empty,
   planSignals,
+  decodeMaterials,
+  editMaterials,
   localDay,
   practice,
   read,
@@ -1283,13 +1285,32 @@ function Workspace({ s }: { s: Session }) {
     write(base + "seen", true);
   }
   const [activity,log,activityFailed]=useDeviceState(base+"practice",decodeActivity,empty);
-  const [materials, store] = use<Material[]>(() =>
-    read(base + "materials", []),
+  const [materials, store, materialsFailed] = useDeviceState(
+    base + "materials", decodeMaterials, [], {retryQuota: true},
   );
   const [plan, adjust] = use<{ days: number; minutes: number } | null>(() =>
     read(base + "schedule", null),
   );
+  const activePapers = useMemo(
+    () => materials.filter(m => m.active && m.kind === "Paper"),
+    [materials],
+  );
   const [syllabus, include] = use(true);
+  const [planVersion, resetPlan] = use(0);
+  // A profile change in another tab must also invalidate its old syllabus.
+  useEffect(() => {
+    if (s.scope !== "guest" || s.signedIn) return;
+    function refreshProfile(e: StorageEvent) {
+      if (e.key !== "guest.profile" && e.key !== null) return;
+      update(read<Profile | null>("guest.profile", null));
+      adjust(null);
+      resetPlan(n => n + 1);
+      include(true);
+      edit(false);
+    }
+    window.addEventListener("storage", refreshProfile);
+    return () => window.removeEventListener("storage", refreshProfile);
+  }, [s.scope, s.signedIn]);
   const [prev, back] = use(3);
   const [incoming,importPassage]=use<Citation>();
   const p = { ...(profile || blank), ...plan };
@@ -1344,8 +1365,16 @@ function Workspace({ s }: { s: Session }) {
   async function changeProfile(next: Profile | null) {
     if (s.signedIn) await request("me", next ? "PUT" : "DELETE", next);
     else if (!write("guest.profile", next)) throw Error();
-    write(base + "schedule", null);
+    // Deleting a profile also deletes its exam date and rescheduled days.
+    // Keep uploaded materials, practice history and notes as promised.
+    try {
+      localStorage.removeItem(base + "schedule");
+      if (!next) localStorage.removeItem(base + "calendar");
+    } catch {
+      say("Could not clear the previous schedule in this browser.");
+    }
     adjust(null);
+    resetPlan(n => n + 1);
     update(next);
     include(true);
     skip();
@@ -1423,6 +1452,7 @@ function Workspace({ s }: { s: Session }) {
           </p>
         )}
         {message && <p className="alert">{message}</p>}
+        {materialsFailed && <p role="alert" className="alert">Source storage unavailable. Changes are only in this tab. Keep a copy before leaving.</p>}
         {learning.warning && <p role="alert" className="alert">{learning.warning}</p>}
           {notesFailed && <p role="alert" className="alert">SQL note storage unavailable. Changes apply only in this tab. Export your work before leaving.</p>}
           {activityFailed && <p role="alert" className="alert">Practice is only available for this session.</p>}
@@ -1465,7 +1495,7 @@ function Workspace({ s }: { s: Session }) {
         {(page === 3 || page === 5) && <RevisitPanel/>}
         <div hidden={page !== 4}>
           <Quick
-            papers={materials.filter((m) => m.active && m.kind === "Paper")}
+            papers={activePapers}
             openLab={openLab}
           />
         </div>
@@ -1475,7 +1505,7 @@ function Workspace({ s }: { s: Session }) {
               <p className="slot">Usual study time · {profile.slot}</p>
             )}
             <Plan
-              key={JSON.stringify(profile)}
+              key={planVersion}
               calendarKey={base+"calendar"}
               initialDays={p.days}
               initialMinutes={p.minutes}
@@ -1497,15 +1527,12 @@ function Workspace({ s }: { s: Session }) {
             ai={s.ai}
             exam={() => nav(4)}
             edit={() => edit(true)}
-            save={(list) => {
-              const next = list.filter((x) => x.id !== "profile");
-              include(list.find((x) => x.id === "profile")?.active ?? true);
-              store(next);
-              say(
-                write(base + "materials", next)
-                  ? ""
-                  : "Storage full. Changes are only in this tab. Remove a file and try again.",
-              );
+            save={(action) => {
+              if (action.type === "select" && action.id === "profile") {
+                include(action.active);
+                return;
+              }
+              store(items => editMaterials(items, action));
             }}
           />
         )}

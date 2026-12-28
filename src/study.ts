@@ -33,6 +33,35 @@ export type Material = {
   kind: "Paper" | "Notes" | "Syllabus";
   active: boolean;
 };
+export type MaterialEdit =
+  | { type: "add"; material: Material }
+  | { type: "select"; id: string; active: boolean }
+  | { type: "remove"; id: string };
+
+export function decodeMaterials(raw: string | null): Material[] {
+  const items = JSON.parse(raw ?? "[]");
+  if (!Array.isArray(items) || !items.every(m =>
+    m && typeof m.id === "string" && m.id !== "profile" &&
+    typeof m.title === "string" && typeof m.text === "string" &&
+    typeof m.active === "boolean" && ["Notes", "Paper", "Syllabus"].includes(m.kind)
+  )) throw Error("Invalid saved materials");
+  return items;
+}
+
+// Only change the targeted document, even when another tab edited the list.
+export function editMaterials(items: Material[], edit: MaterialEdit): Material[] {
+  switch (edit.type) {
+    case "add": {
+      const text = edit.material.text.trim();
+      return items.some(m => m.id === edit.material.id || m.text.trim() === text)
+        ? items : [...items, edit.material];
+    }
+    case "select":
+      return items.map(m => m.id === edit.id ? { ...m, active: edit.active } : m);
+    case "remove":
+      return items.filter(m => m.id !== edit.id);
+  }
+}
 export type Activity = {
   days: string[];
   results: Record<string, { day: string; correct: boolean }>;
