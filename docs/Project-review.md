@@ -39,15 +39,15 @@ The SQL notebook attendance exercise still uses 48 hours from saving a rule. The
 | Effective Learner | `src/calendar.ts`, `src/Plan.tsx` and `src/schedule.ts` support daily budgets, rest days and an optional exam date. Move a missed activity forward. Work that cannot fit stays visible outside the plan. |
 | Binary search | `src/SearchLab.tsx` and `src/SearchEvidence.tsx` let learners save a hit and a miss together, inspect both traces and try a new array. |
 | SQL and Missing Codes | `src/main.tsx`, `src/engine.ts` and `src/MissingCodes.tsx` connect predictions and supported work to the relevant concepts. SQLite checks fixed queries. |
-| Sources | `src/Sources.tsx` and `src/sourceGuide.ts` provide local retrieval, authored hints, reference removal and a preview for supported SQL examples. Citation snapshots preserve the title, page, offset and excerpt. |
+| Sources | `src/Sources.tsx`, `src/EvidenceSearch.tsx` and `src/sourceGuide.ts` provide local retrieval, authored hints, reference removal and a preview for supported SQL examples. Citation snapshots preserve the title, page, offset and excerpt. |
 | Optional ranking | `worker/api.mjs` validates candidate indexes. `worker/local-rank.mjs` supports explicit local opt-in. Learners review and can remove excerpts before sending. Ranking never determines grades. |
 
 ## Verification and remaining work
 
-- 164 automated tests in 24 files passed on Windows with Node 24. The tests cover the 48-hour boundary, stale and assisted attempts, simultaneous workspace edits, privacy controls, scheduling, source selection and mocked ranking. See the [README](../README.md) for commands.
+- 184 automated tests in 27 files passed on Windows with Node 24. The tests cover the 48-hour boundary, stale and assisted attempts, simultaneous workspace edits, privacy controls, scheduling, source selection and mocked ranking. See the [README](../README.md) for commands.
 - Browser checks exercised a confident miss, rule comparison, a hint across reload, scheduling, source transfer and saving search traces. A 320-pixel viewport check covered the plan and review dialog. The delayed success used a simulated clock in the automated UI test.
 - The production build type-checks the app, compiles the client and packs the Worker. The Worker check compares all nine client files byte for byte. Three independent Python reference checks include 15,625 synthetic logs for Missing Codes.
-- Live sign-in, real account isolation, an actual phone and screen reader, live Gemini responses, representative course papers and a student study still need verification. The local demo has no cloud sync. Additional subjects need reviewed exercises and answers. No site or submission was published.
+- Live sign-in, real account isolation, an actual phone and screen reader, live Gemini responses, representative course papers and a student study still need verification. The local demo has no cloud sync. Additional subjects need reviewed exercises and answers. The [public demo](https://exception-3-0.vercel.app/) runs without a backend. It uses browser storage and local evidence search.
 - Use the [pilot guide](pilot-guide.md) and withheld participant sheets to measure learning separately. Keep individual records private. Test results alone do not establish an educational benefit.
 
 The source came from the supplied Judge Review candidate, SHA-256 `609b0233980455f753e11f72b5ee01e6676b4166f2a4fd50ed6ebba5d5449491`. This release retains the Windows asset-path fix, the paper-switch regression fix and The Missing Codes investigation. The earlier judge review, sprint checklist, alignment and verification documents are historical.

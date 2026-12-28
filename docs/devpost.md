@@ -1,6 +1,8 @@
 # Exception 3.0
 *App/Software Development · ConstructEd 2026*
 
+[Try Exception 3.0](https://exception-3-0.vercel.app/) in your browser. Choose **SQL counts** to test the example below. No account or upload is required.
+
 ## A correct answer can hide a broken rule
 
 Give a student three marks, 82, 76 and 91. Ask how many rows there are, how many marks were recorded and how many different marks appear. The answer is 3 every time. A student could get full credit by counting rows three times.
@@ -23,9 +25,9 @@ One design challenge was counting evidence fairly. The SQL lab checks three skil
 
 ## How we built and tested it
 
-We built the interface in React and TypeScript. SQLite runs in the browser, and deterministic code checks search traces and predictions. An optional Gemini tutor can explain passages that a student reviews and approves. The app checks quotes against those passages and lets students challenge a reference. A matching quote alone cannot establish that an explanation is correct.
+We built the interface in React and TypeScript. SQLite runs in the browser, and deterministic code checks search traces and predictions. The public demo finds evidence locally. The optional local launcher can use Gemini to explain passages that a student reviews and approves. The app checks quotes against those passages and lets students challenge a reference. A matching quote alone cannot establish that an explanation is correct.
 
-We tested scoring, timing, storage and privacy with automated checks and synthetic examples. The Gemini tests used simulated replies. Codex assisted with implementation, debugging, testing and documentation.
+We verified scoring, timing, storage and privacy with 184 automated tests. Three independent reference checks included 15,625 synthetic job logs. The Gemini tests used simulated replies. Codex assisted with implementation, debugging, testing and documentation.
 
 ## What we still need to learn
 

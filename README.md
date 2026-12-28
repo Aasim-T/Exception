@@ -1,102 +1,140 @@
-# Exception 3.0 · Confidence calibration build
+# Exception 3.0
 
-This release addresses the eight [logic audit findings](docs/Logic-fixes.md). Close or reload older tabs before using it. The local demo uses the existing storage keys, so using the same browser at the same address and port keeps your saved work.
+**Can you change one value to prove your answer was right for the right reason?**
 
-Exception helps a learner test a rule on examples that separate competing explanations. Quick Exam and Effective Learner share the SQL and binary search labs. **Revisit this idea** carries missed predictions, requests for help and bookmarks across sessions.
+Exception helps introductory computer science students test their understanding of SQL and binary search. Predict a result, construct a case where two plausible rules disagree, then try a fresh problem two days later.
 
-## Public demo
+[**Open the live demo**](https://exception-3-0.vercel.app/) · [ConstructEd 2026 write-up](docs/ConstructEd-Writeup.md) · [Run locally](#run-locally) · [Verification](#verification)
 
-[Open Exception 3.0](https://exception-3-0.vercel.app/) in a modern browser. Choose **Start revision** to try a prediction, then check **Notebook**. No account or API key is required.
+## For judges
 
-Each browser keeps its own profile, sources and progress for this site. The public URL and localhost have separate storage. Use fictional examples on shared devices. **Ask your sources** finds local evidence in the public demo. The optional Gemini integration is available separately through the local launcher.
+Open the demo in a modern browser. You can use the sample data immediately without an account, upload or API key.
 
-### Rebuild the public version
+### Try the SQL experiment
 
-With Node.js 24, run `npm ci` and `npm run build:public`. The public build writes only client files to `dist-public`. The repository's `vercel.json` selects this build and applies the browser security headers. The current Vercel deployment was published from the compiled assets. Future releases require a new deployment. Keep the authenticated Worker and its credentials separate.
+Three students scored 82, 76 and 91. Each question has the same answer, **3**, whether you count rows, recorded marks or different marks. A learner could count rows three times and get full credit. Change one mark to see which rule they actually used.
 
-## Start on Windows
+1. Choose **Study → SQL counts**. Enter `3`, `3`, `3` and click **Run experiment**. Choose **It counts different recorded marks**, then **Start challenges**.
+2. Replace the second mark with `82`. Predict `3`, `3`, `2`. Run the experiment and select **Next challenge**.
+3. In the reset table, toggle **NULL** on row 2. Predict `3`, `2`, `2` and run again. Choose **Explain results** to write the rule and save your evidence.
 
-Install Node.js 24 and open PowerShell in the cloned repository. Build the client once after cloning and repeat the build after source changes.
+![Exception SQL lab with marks 82, 82 and 91. SQLite returns three rows, three recorded marks and two distinct marks.](docs/assets/sql-repeat.png)
+
+| Marks | `COUNT(*)` | `COUNT(marks)` | `COUNT(DISTINCT marks)` |
+|---|---:|---:|---:|
+| 82, 76, 91 | 3 | 3 | 3 |
+| 82, 82, 91 | 3 | 3 | 2 |
+| 82, NULL, 91 | 3 | 2 | 2 |
+
+All three counts agree exactly when every row has a mark and every mark is unique. The [SQL engine](src/engine.ts) runs fixed queries in a fresh SQLite database in the browser. It never executes SQL supplied by a learner.
+
+### Follow a confident mistake
+
+Choose **Study → Start revision** with the sample papers. On **Distinct values**, choose **Confident**, set the optional estimate to **90%** and enter the total number of displayed cells, including repeats. Click **Check prediction**. In **Make two rules disagree**, change the last entry to `7` and click **Compare rules**.
+
+![On the list 7, 8, 7, merging adjacent repeats returns three while counting unique values returns two.](docs/assets/compare-rules.png)
+
+Select **Revisit this idea**. Try a hint, then try another case without help. A correct prediction and explanation on a fresh, independent attempt schedule a different case **48 hours later**. A correct answer with a hint stays in practice. The [walkthrough](docs/Project-review.md) includes example answers and the conditions for resolving a review.
+
+### Check whether confidence matches accuracy
+
+Open **Notebook → Confidence calibration → See estimates by range**. In the five scripted answers below, average confidence and accuracy both reached 80%. In the highest range, only one of two answers was correct despite a 95% average estimate.
+
+<details>
+<summary>See the Notebook and reproduce the five-answer example</summary>
+
+![Notebook comparing five demonstration answers. The overall averages match at 80%, while accuracy for estimates from 90% to 100% is 50%.](docs/assets/confidence-ranges.png)
+
+Start in a fresh browser profile. Do the confident mistake above **before** the SQL lab. Leave the hinted attempt unrated. For the independent follow-up, choose **Unsure** at 60% and answer correctly. Then complete the three SQL experiments correctly with estimates of 70%, 80% and 100%, in that order. Set each estimate after editing the table.
+
+One three-part SQL prediction counts once in the overall comparison. Select a skill to inspect its individual results, or switch from **All saved** to **Latest 10**. Confidence never changes the grade. These five answers illustrate the calculation. They are too few to infer a learning effect.
+
+</details>
+
+The [calibration guide](docs/Calibration.md) explains grouped answers, recorded help, optional estimates and the weighted gap across ranges.
+
+## Other ways to explore
+
+| Open | Try | What to look for |
+|---|---|---|
+| **Binary search** | Keep `[1, 9, 3, 5]`. Trace `9`, then `3`. | Binary search finds 9 but discards the side containing 3. Compare the linear trace and save both outcomes. |
+| **The Missing Codes** | Choose **We need more evidence**. Check the original log, then set Job 5 to `0` and check again. | Four distinct codes are consistent with different numbers of missing entries. Zero is a real code. |
+| **Plan my study** | Set five days and 45 minutes. Open **Adjust dates or reschedule a missed day** and move today’s work forward. | The [planner](src/calendar.ts) shows rest days, practice and work that falls outside the available time. |
+| **Sources** | Add a note containing “A table contains 7, 7 and 9. COUNT(marks) returns 3.” Search for `COUNT`, open the reference and choose **Test this example in SQL**. | Inspect the extracted table before running the lab. **Ask your sources** shows matching passages locally on the public site. |
+
+Quick Exam looks for [four topic patterns](src/quickLogic.ts) in selected past papers. It uses labeled sample papers when none are selected. It generates practice questions and makes no prediction about a future exam. Sources accepts pasted text, TXT, Markdown and selectable-text PDFs. Files are limited to 10 MiB, PDFs to 60 pages and extracted text to 300,000 characters. Scanned pages need transcription.
+
+## Run locally
+
+Use **Node.js 24** and npm. In PowerShell, start in the directory where you want the clone. GitHub access to this repository is required to clone it.
 
 ```powershell
+git clone https://github.com/Aasim-T/Exception-3.0.git
+Set-Location Exception-3.0
 npm ci
 npm run build
-```
-
-Run `npm test` to check the project. If you extracted a release archive that already includes `build-client`, you can skip the build. To start the app, run
-
-```powershell
 node demo.mjs
 ```
 
-Open [the local demo](http://127.0.0.1:5190/). The compiled app uses this browser for storage. Once built, it works without a login, a database or a model key. External video links need internet. Press Ctrl+C to stop. If the port is busy, run `node demo.mjs 5191` and use the printed address. Stay on the same host and port to see the same saved work. Opening index.html directly can prevent SQLite from loading.
+Open [localhost on port 5190](http://127.0.0.1:5190/). Stop with **Ctrl+C**. If the port is busy, use `node demo.mjs 5191`. Serve the app over HTTP so SQLite can load its WebAssembly file. A release archive that already contains `build-client` can start directly with `node demo.mjs`.
 
-## Confidence calibration
+For development, run `npm run dev` from the repository root and use the URL printed by Vite. Rebuild and restart the compiled demo after changing code.
 
-Choose **Guessing**, **Unsure** or **Confident** before submitting an answer. You can optionally estimate the chance your whole answer is correct from 0% to 100% in five-point increments. **Skip** and an empty choice are always available. Changing the label clears its estimate.
+## Where data goes
 
-Open **Notebook → Confidence calibration**. Use **View results for** to switch between all six skills and an individual skill. Compare **All saved** with **Latest 10**. Expand **See estimates by range** to spot high and low estimates that cancel out in the average. For repeated confident misses, you can open an existing practice task or a due review directly. Viewing these results never changes a grade or review schedule. Clear both labels and percentages in **Notebook → Attempt history and privacy → Clear confidence choices**.
+| Version | Storage and network behavior |
+|---|---|
+| [Public demo](https://exception-3-0.vercel.app/) | Profiles, sources, notes and progress stay in this browser. No sign-in, Gemini requests or cloud sync. |
+| [Local demo](demo.mjs) | Browser storage is separate for each host and port. Gemini is off by default. External course links require internet. |
+| [Optional Worker](worker/api.mjs) | An authenticated deployment can store the profile and optional syllabus in D1. Learning records remain in the browser. This backend is separate from the public demo. |
 
-See [how the comparison works](docs/Calibration.md) and the [ConstructEd project write-up](docs/ConstructEd-Writeup.md).
+Return with the same browser, address and port for scheduled reviews. Device time controls availability. The SQL attendance review starts 48 hours after saving a note, separately from concept reviews. The app records help requested inside the experience and cannot detect outside assistance.
 
-## Try the new features
+**Notebook → Attempt history and privacy** keeps up to 40 attempts per skill. **Clear confidence choices** removes labels and estimates while preserving answers and review dates. Deleting a profile clears its syllabus and schedule but keeps uploaded documents and learning records. Clearing SQL notes leaves search traces and follow-ups intact. Clearing browser site data removes local work. Downloaded exports remain on disk.
 
-- In **Start revision**, select **Confident** before deliberately missing the DISTINCT question. Make two rules disagree, then open **Revisit this idea**. Choose **Show a hint** and compare the result with a fresh attempt without help. The [five-minute walkthrough](docs/Project-review.md) includes example answers, expected states and test results.
-- Pick **Guessing**, **Unsure**, **Confident**, **Skip** or leave it blank. Confidence never changes the grade. Review the last 40 attempts per skill in **Notebook → Attempt history and privacy**. You can clear confidence separately from answers and dates.
-- In **Plan my study**, open **Adjust dates or reschedule a missed day**. Set an exam date, change one day's minutes or move its activity forward. Adjust the plan length if any work falls outside it.
-- In **Binary search**, use [1, 9, 3, 5]. Compare a hit for 9 with a miss for 3. Complete the explanation and save both traces in Notebook.
-- In **Sources**, add fictional text such as “A table contains 7, 7 and 9. COUNT(marks) returns 3.” Search for COUNT, open the reference and choose **Test this example in SQL**. Confirm the parsed table first. The lab only executes fixed queries.
-- In **SQL lab**, predict 3, 3, 3 on the initial table. Change the second mark to 82 for a duplicate and predict 3, 3, 2. In the missing-value challenge use one NULL with all other values unique and predict 3, 2, 2. Explain the difference, save the note and try the inventory task.
-- In **The Missing Codes**, compare two logs with four distinct codes and different missing totals. Try setting Job 5 to zero. COUNT(code) counts recorded codes, including zero and repeats.
+### Optional Gemini tutor
 
-## Storage and scope
-
-A follow-up becomes due 48 hours after a fresh independent success. The SQL attendance review becomes due 48 hours after saving the note. The learner returns in the same browser. Device time determines availability. The app cannot verify outside help.
-
-Profile, sources, practice, scheduling, confidence, follow-ups and saved evidence stay on the local browser in demo mode. On a configured hosted deployment only the profile, including its optional syllabus, follows the authenticated account. SQL note saving has its own switch. Clearing SQL notes leaves separate search traces and follow-ups intact. Delete each record using its controls or clear site data to remove all local work. Previously downloaded exports remain on disk. Use fictional inputs on shared devices.
-
-Sources supports selectable text in PDFs up to 60 pages, TXT, Markdown and pasted material. File limits are 10 MiB and 300,000 extracted characters. Scans require manual transcription. Quick Exam recognizes four patterns in selected papers and labels its fallback examples. It does not predict exams. Hints are authored and grading is deterministic. The conversational tutor works with selected sources. Cloud notebook sync is outside this release.
-
-## Development and verification
-
-In PowerShell with Node 24 and npm, run the following commands from this folder. Installation needs access to the npm registry. The independent reference script uses Python 3.
+After building, run the [PowerShell launcher](Start-Tutor.ps1) from the repository root.
 
 ```powershell
-npm ci
+.\Start-Tutor.ps1
+```
+
+The launcher prompts privately for `GEMINI_API_KEY` if absent. Open [the tutor on port 5191](http://127.0.0.1:5191/) and add permitted material there. Keep the key server-side. The [server](worker/api.mjs) defaults to `gemini-3.8-flash`. Set `GEMINI_MODEL` to override it. Check provider availability, privacy and billing before use. Provider tests use simulated replies.
+
+- **Ask your sources** lets you review the question, optional previous question and up to five passages before sending them to Google. **Keep evidence local** works without a model. Changing sources or leaving the page clears the conversation. Up to eight turns are visible.
+- **Find evidence** can optionally send a question and up to eight reviewed excerpts for ranking. It accepts at most three returned references. Failed requests fall back to local matches.
+- The tutor checks passage indexes and exact quotes on both the server and client. A matching quote cannot establish that the explanation follows logically. You can challenge a citation. Grading and scheduling are independent of Gemini.
+
+With a server key, either `--tutor` or `--rank` enables both features in the local launcher. The [local adapter](worker/local-rank.mjs) binds through the loopback server, checks origin and limits combined usage to ten requests per minute.
+
+## Verification
+
+Run these commands in the repository root after `npm ci`. The final independent check requires Python 3.
+
+```powershell
 npm test
 npm run build
 node worker/check-build.mjs
 node worker/check-demo.mjs
+npm run build:public
 python docs/verify_examples.py
-npm run dev
 ```
 
-Vite prints the development URL. The build checks TypeScript and generates build-client plus dist/server/index.js. The ZIP includes the compiled client. Rebuild to generate the Worker, then restart the launcher after changing code.
+| Check | Verified on Windows with Node.js 24 |
+|---|---|
+| Vitest | 184 tests in 27 files, including profile deletion, concurrent source edits, delayed review, scoring and simulated provider replies |
+| Build and asset checks | TypeScript and Vite builds passed. The Worker served all nine client files byte for byte. The local demo passed with ranking off and with a simulated provider key. |
+| [Python reference checks](docs/verify_examples.py) | Three checks passed, including 15,625 synthetic job logs. |
 
-## Ask your sources
+The [logic audit](docs/Logic-fixes.md) documents earlier regression fixes. The [pilot plan](docs/pilot-guide.md) describes how to compare example construction with worked examples at equal study time. No learner study has been completed.
 
-Open Sources, add a permitted passage and expand Ask your sources. Try “What does COUNT ignore?” with “COUNT ignores NULL values.” Preview the exact text first. Without a key, Keep evidence local displays the original matches.
+## Deployment and repository history
 
-For Gemini, run the following from PowerShell in this folder. The launcher prompts privately for the key if GEMINI_API_KEY is missing. It uses port 5191 to coexist with the local demo. This port has separate browser storage, so add your sources there.
+`npm run build:public` produces the browser-only site in `dist-public`. [Vercel configuration](vercel.json) selects the public build and sets security headers. The live site uses compiled assets. A Git push alone does not update it.
 
-~~~powershell
-.\Start-Tutor.ps1
-~~~
+`npm run build` produces `build-client` and `dist/server/index.js`. For hosted profiles, apply [the migration](drizzle/0001_profiles.sql) to the D1 binding `DB`. The Worker requires a trusted authentication gateway that strips client identity headers and supplies `oai-authenticated-user-id`. Do not expose it directly. Verify account isolation, deletion, sign-out and recovery before enabling it for real users.
 
-Open http://127.0.0.1:5191/. Review the question, optional previous question and up to five excerpts. Exclude private passages before sending. No profile, filenames or full chat history are included. Each follow-up can reuse the last question and its approved excerpts. Clear the conversation to start fresh. Only eight turns remain visible. Navigating away or changing the selected sources clears the conversation.
+The first 27 commits import six saved versions, from the original demo through Calibration Plus. The first 28 commits use a reconstructed timeline for December 18, 26 and 27, 2026. Their messages preserve the original December 27 import times. Intermediate imports may depend on later files from the same snapshot. Use the latest revision for a complete build.
 
-The server and browser require a valid passage index and an exact quote for each teaching point. Expand a citation to inspect it. Quote matching cannot prove that the explanation follows logically. Challenge a citation to exclude the passage before retrying. The tutor never modifies grading or review status. Empty or rejected responses show the available evidence. Only simulated provider replies were tested. Check model availability, billing and privacy before live use.
-
-## Optional ranking and hosting
-
-Both Gemini features are disabled by default. Either --rank or --tutor enables both when a server key is present. For a private test with fictional excerpts only, configure GEMINI_API_KEY in the server process environment and run `node demo.mjs --rank`. GEMINI_MODEL can override the default model. The launcher binds to 127.0.0.1, checks origin and caps combined Gemini usage at ten requests per minute. Keep the key out of source files and browser configuration. Provider use may incur charges.
-
-In Sources, opt in for one search, inspect the candidate excerpts and remove any private material. The send button shares the question and up to eight selected excerpts with Google. A valid reply selects at most three existing passages. Invalid results or outages return local matches. Provider tests used simulated replies. Keep hosted ranking disabled until a live test and data review have passed.
-
-For hosted profiles, apply drizzle/0001_profiles.sql to the D1 binding DB. The Worker expects a trusted authentication gateway that strips client identity headers and supplies oai-authenticated-user-id. Do not expose that Worker directly. Verify two separate accounts, deletion, sign-out and recovery before release.
-
-See the [release notes and walkthrough](docs/Project-review.md), [pilot guide](docs/pilot-guide.md) and [draft project write-up](docs/devpost.md). Earlier review documents describe older builds. No learner study has been completed.
-
-## Repository history
-
-The first 27 commits import six saved project versions in order, from the original demo through Study, Fixed, Tutor, Calibration and Calibration Plus. Each commit identifies its source snapshot. Git author and committer dates form a reconstructed timeline across December 18, 26 and 27, 2026 (IST). The dates use the original archive, working files and build snapshots as reference points. Times within work sessions are approximate and preserve feature order. Each commit message records its actual import time on December 27. Changes within a snapshot are grouped by feature, so intermediate commits may depend on later files in the same snapshot. Use the latest commit for a complete build.
+Codex assisted with implementation, debugging, tests and documentation. See the [third-party notices](docs/licenses/) for bundled dependencies.
