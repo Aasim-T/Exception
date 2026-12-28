@@ -69,8 +69,8 @@ Quick Exam looks for [four topic patterns](src/quickLogic.ts) in selected past p
 Use **Node.js 24** and npm. In PowerShell, start in the directory where you want the clone. GitHub access to this repository is required to clone it.
 
 ```powershell
-git clone https://github.com/Aasim-T/Exception-3.0.git
-Set-Location Exception-3.0
+git clone https://github.com/Aasim-T/Exception.git
+Set-Location Exception
 npm ci
 npm run build
 node demo.mjs
